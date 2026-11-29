@@ -34,7 +34,9 @@ const WEEKS = [
   { n: 8, part: 'optimisation', file: 'week8.html', title: 'Advanced optimisation: the genetic algorithm',
     blurb: 'When gradients get trapped on local peaks: metaheuristics, and a population of solutions that evolves by selection, crossover and mutation. In Python with PyGAD.',
     topics: 'metaheuristics · GA · crossover · mutation · PyGAD' },
-  { n: 9, part: 'optimisation', soon: true },
+  { n: 9, part: 'optimisation', file: 'week9.html', title: 'Particle swarm optimisation',
+  blurb: 'A swarm of particles that remember their best positions: PSO in theory and with pyswarm, local versus global search, and one turbine-siting problem solved by gradient, GA and PSO.',
+  topics: 'PSO · velocity update · bounds · pyswarm · GA vs PSO' },
 ];
 
 /* ============ Live Python configuration ============ */
