@@ -106,7 +106,7 @@ const ready = (async () => {
 const QUIET = errors => ({ messageCallback: () => {}, errorCallback: e => errors.push(e) });
 
 // Pure-Python packages that are not part of Pyodide: installed from PyPI with micropip.
-const PIP = { pygad: 'pygad', pyswarm: 'pyswarm' };
+const PIP = { pygad: 'pygad', pyswarm: 'pyswarm==0.9.0' };
 async function pipInstall(names, errors) {
   if (!names.length) return;
   try {
