@@ -1,0 +1,844 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week 9 slides: Particle swarm optimisation | ENGI 1151</title>
+<meta name="description" content="ENGI 1151 week 9 presentation: particle swarm optimisation (velocity update, parameters, boundaries, convergence, topologies), local and global search with lower and upper bounds, pyswarm, and a wind turbine siting problem (wakes, a hill, cable and land costs) solved with a gradient method, a genetic algorithm and PSO.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚙️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.2.1/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.2.1/dist/theme/white.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="assets/slides.css">
+<style>
+  /* week 9 widgets and layouts (shared with weeks 7 and 8) */
+    .dg text.halo { paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; }
+    .vu-key { font-size: 13.5px; line-height: 1.35; border-top: 1px solid var(--grid); padding-top: 6px; }
+    .vu-key p { margin: 0 0 4px; }
+  .formula { font-family: var(--serif); font-size: .8em; text-align: center; margin: 4px 0 8px !important; }
+  .reveal .katex { font-size: 1.05em; }
+  .wbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 8px; }
+  .wbar .wbtn.run { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .wstat { font: 17px/1.5 var(--mono); color: var(--ink); }
+  .wstat b { color: var(--accent); }
+  .wstat .muted { color: var(--muted); }
+  .wstat .bad { color: var(--bad); font-weight: 700; }
+  .wstat .good { color: var(--good); font-weight: 700; }
+  .ctl.sm { font-size: 17px; margin: 0 0 4px; gap: 14px; }
+  .ctl.sm input[type="range"] { width: 210px; }
+  .ctl.sm b { min-width: 3.4em; display: inline-block; }
+  .reveal table.t.compact { font-size: .58em; }
+  .reveal table.t.compact td, .reveal table.t.compact th { padding: .26em .45em; }
+  .reveal table.t.cmp { font-size: .62em; }
+  .reveal table.t.cmp td:first-child { font-weight: 600; }
+  table.iters { border-collapse: collapse; font: 15px/1.3 var(--mono); width: 100%; }
+  table.iters th, table.iters td { border: none; border-bottom: 1px solid var(--grid); padding: 2px 8px; text-align: right; }
+  table.iters th { color: var(--muted); font-weight: 500; border-bottom: 2px solid var(--ink); }
+  table.iters tr.new td { background: var(--accent-soft); }
+  .cards4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .cards4 .card { border: 1.5px solid var(--grid); border-radius: 6px; padding: 10px 12px; font-size: .58em; }
+  .cards4 .card h3 { font-size: 1.15em; margin: 0 0 .25em; color: var(--accent); }
+  .cards4 .card svg { display: block; width: 100%; height: auto; margin: 0 0 6px; }
+  .cards4 .card p { margin: .2em 0; }
+  .dg .area { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+  .dg .line-bad { stroke: var(--bad); stroke-width: 2.4; fill: none; }
+  .dg .line-good { stroke: var(--good); stroke-width: 2.4; fill: none; }
+  .dg .line-blue { stroke: #1D5FA3; stroke-width: 2.4; fill: none; }
+  .dg .line-acc { stroke-width: 2.6; }
+  .dg .fill-bad { fill: var(--bad); }
+  .dg .fill-good { fill: var(--good); }
+  .dg .blue { fill: #1D5FA3; }
+  .dg .grid { stroke: var(--grid); stroke-width: 1; }
+  .dg .wake { fill: #E4EEF8; stroke: #1D5FA3; stroke-width: 1.2; stroke-dasharray: 5 4; }
+  .imgfig { display: block; width: 100%; height: auto; border: 1px solid var(--grid); border-radius: 4px; }
+  .task ol li { margin: .12em 0; }
+  .co-gene { transform-box: view-box; }
+  .reveal .cards4 .card p { font-size: .95em; }
+</style>
+</head>
+<body data-py-packages="numpy,scipy,pyswarm">
+<div class="reveal"><div class="slides">
+
+<!-- ============================================================ 1 -->
+<section class="title-slide" style="display:flex;flex-direction:column;justify-content:center">
+  <p class="course">ENGI 1151 · Computational Tools for Engineers and Scientists · Week 9</p>
+  <h1>Particle swarm optimisation, and three optimisers on one problem</h1>
+  <p class="byline">Dr Nima Gerami Seresht · Department of Engineering · Durham University</p>
+  <p class="py-status" data-py-status>Python: loading…</p>
+  <p class="small">Full notes, worked code and the practice notebook: <a href="week9.html">week9.html</a></p>
+  <aside class="notes">
+Welcome to week 9, the last week of the optimisation part. Last week: the genetic algorithm, a population of solutions that evolves by exchanging genes. Today: particle swarm optimisation, a second metaheuristic, inspired by flocks of birds. Its theory is shorter than the GA's, so we go deeper into the technical details: the update equations term by term, the parameters, boundaries, convergence and topologies.
+Then we separate local from global search methods and see how the search domain is set with lower and upper bounds, and use the pyswarm library.
+The second half of the session is a worked engineering problem that we code together in the Jupyter notebook: where to put a sixth turbine downstream of a wind farm, with wakes, a hill, and the costs of cable and land. We optimise it three ways, with a gradient method, the GA and PSO, and compare.
+The code boxes on the slides use NumPy, SciPy and pyswarm; pyswarm installs the first time, which takes a few seconds.
+  </aside>
+</section>
+
+<!-- ============================================================ 2 -->
+<section class="divider" data-background-color="#68246D">
+  <p class="dnum">1</p>
+  <h1>Particle swarm optimisation</h1>
+  <aside class="notes">From evolution to swarms: how a flock of birds becomes an optimisation algorithm.</aside>
+</section>
+
+<!-- ============================================================ 3 -->
+<section>
+  <h2><span class="num">1.1</span>From genes to flocks</h2>
+  <p class="terms"><span>swarm intelligence</span><span>particle</span><span>continuous search</span></p>
+  <div class="cols" style="gap:26px">
+    <div class="stack" style="font-size:.66em">
+      <p>The GA searches by <b>exchanging</b> genes: children are made of values that already exist, plus random jumps. On continuous problems it lands <b>near</b> the optimum, never exactly on it (week 8).</p>
+      <p><b>Particle swarm optimisation</b> (Kennedy and Eberhart, 1995) is inspired by birds flocking and fish schooling. A flock searching for food:</p>
+      <ul>
+        <li>each bird flies with some <b>momentum</b>;</li>
+        <li>it remembers the best spot <b>it</b> has found;</li>
+        <li>it knows the best spot found by the <b>flock</b>;</li>
+        <li>it steers towards a random mix of the two.</li>
+      </ul>
+      <p>Nobody is in charge, yet the flock finds the food: <b>swarm intelligence</b>.</p>
+    </div>
+    <div class="stack" style="font-size:.66em">
+      <svg class="dg" viewBox="0 0 460 260" role="img" aria-label="A flock of birds, drawn as arrows, converging on a food source marked with a star.">
+        <path d="M230 135 m-14 0 l9 -4 l5 -10 l5 10 l9 4 l-9 4 l-5 10 l-5 -10 z" fill="#F2B705" stroke="var(--ink)"/>
+        <text x="230" y="168" font-size="13" text-anchor="middle" class="muted">food</text>
+        <g class="fill-acc">
+          <path d="M60 50 l18 6 l-18 6 l5 -6 z" transform="rotate(25 70 56)"/><path d="M40 200 l18 6 l-18 6 l5 -6 z" transform="rotate(-30 50 206)"/>
+          <path d="M120 230 l18 6 l-18 6 l5 -6 z" transform="rotate(-50 130 236)"/><path d="M400 40 l18 6 l-18 6 l5 -6 z" transform="rotate(150 410 46)"/>
+          <path d="M420 190 l18 6 l-18 6 l5 -6 z" transform="rotate(-160 430 196)"/><path d="M330 240 l18 6 l-18 6 l5 -6 z" transform="rotate(-120 340 246)"/>
+          <path d="M150 90 l18 6 l-18 6 l5 -6 z" transform="rotate(20 160 96)"/><path d="M320 90 l18 6 l-18 6 l5 -6 z" transform="rotate(150 330 96)"/>
+          <path d="M260 30 l18 6 l-18 6 l5 -6 z" transform="rotate(100 270 36)"/>
+        </g>
+        <path class="line-muted" d="M75 60 Q150 90 215 128 M55 200 Q140 170 215 140 M405 50 Q320 90 245 128 M425 190 Q330 160 245 140"/>
+      </svg>
+      <table class="t compact" style="font-size:.95em">
+        <thead><tr><th>Flock</th><th>PSO</th></tr></thead>
+        <tbody>
+          <tr><td>bird</td><td>particle: a candidate solution</td></tr>
+          <tr><td>position</td><td>values of the decision variables</td></tr>
+          <tr><td>flight</td><td>velocity: the step to the next position</td></tr>
+          <tr><td>food</td><td>the objective function</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">
+Last week the GA searched by exchanging genes between parents. That is ideal for discrete decisions, but on continuous problems the GA lands near the optimum, never exactly on it.
+Particle swarm optimisation, PSO, was proposed by James Kennedy, a social psychologist, and Russell Eberhart, an electrical engineer, in 1995. They were simulating how flocks of birds move, and noticed that the simulation was solving an optimisation problem.
+Picture a flock searching a field for food. Each bird flies with some momentum; it remembers the best spot it has found itself; it knows, from the others, the best spot found by the whole flock; and it steers towards a random mix of those two. No bird is in charge and no bird knows where the food is, yet the flock finds it. This is called swarm intelligence.
+In PSO each bird is a particle: one candidate solution. Its position is a set of values of the decision variables; its velocity is the step it takes to its next position; the food is the objective function.
+The big difference from the GA: particles move continuously through the search space, with real-valued steps. Nothing is exchanged.
+  </aside>
+</section>
+
+<!-- ============================================================ 4 -->
+<section>
+  <h2><span class="num">1.2</span>What a particle knows</h2>
+  <p class="terms"><span>position x</span><span>velocity v</span><span>personal best p</span><span>global best g</span></p>
+  <div class="cols" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px">
+    <svg class="dg" viewBox="0 0 520 380" role="img" aria-label="A particle on the mountain map with its position x, its velocity arrow v, its personal best p and the global best g of the swarm.">
+      <image href="assets/img/w8-map.png" x="20" y="10" width="360" height="360" preserveAspectRatio="none"/>
+      <rect x="20" y="10" width="360" height="360" fill="none" stroke="var(--grid)"/>
+      <circle cx="120" cy="250" r="9" fill="#B3261E" stroke="#fff" stroke-width="2"/>
+      <path d="M120 250 L170 205" stroke="#B3261E" stroke-width="3"/><path d="M178 198 l-15 3 l7 9 z" fill="#B3261E"/>
+      <circle cx="105" cy="160" r="9" fill="#fff" stroke="#1D5FA3" stroke-width="3"/>
+      <path d="M254 130 m-14 0 l9 -4 l5 -10 l5 10 l9 4 l-9 4 l-5 10 l-5 -10 z" fill="#F2B705" stroke="var(--ink)"/>
+      <g font-size="15" font-weight="700">
+        <text x="96" y="280" fill="#B3261E">x: position</text><text x="178" y="226" fill="#B3261E">v</text>
+        <text x="40" y="140" fill="#1D5FA3">p: its own best</text><text x="232" y="102" fill="#A85A00">g: the swarm’s best</text>
+      </g>
+      <g font-size="13"><text x="392" y="60">each particle i:</text><text x="392" y="84">x<tspan baseline-shift="sub" font-size="10">i</tspan>, v<tspan baseline-shift="sub" font-size="10">i</tspan>, p<tspan baseline-shift="sub" font-size="10">i</tspan></text>
+      <text x="392" y="124">the swarm:</text><text x="392" y="148">g</text></g>
+    </svg>
+    <div class="stack" style="font-size:.64em">
+      <p>A swarm of \(N\) particles moves through an \(n\)-dimensional search space. Each particle \(i\) has:</p>
+      <ul>
+        <li>a <b>position</b> \(\mathbf{x}_i\): a candidate solution (on the mountain, a point \((x, y)\));</li>
+        <li>a <b>velocity</b> \(\mathbf{v}_i\): the step from this position to the next;</li>
+        <li>a memory of its <b>personal best</b> position \(\mathbf{p}_i\), the best point it has visited.</li>
+      </ul>
+      <p>The swarm shares the <b>global best</b> \(\mathbf{g}\), the best point found by any particle so far.</p>
+      <p class="callout" style="font-size:1em">Memory is the key difference from the GA: a particle never forgets its best point, and the swarm never forgets \(\mathbf{g}\).</p>
+    </div>
+  </div>
+  <aside class="notes">
+The state of the algorithm. A swarm of N particles moves through the search space, which has as many dimensions as there are decision variables; on our mountain, two.
+Each particle i carries three vectors. Its position x_i, the candidate solution: here the point (x, y). Its velocity v_i: the step it will take to its next position, a direction and a length. And its memory: the personal best p_i, the best position this particle has ever visited, the highest point of its own flight.
+The swarm as a whole shares one more vector: the global best g, the best position found by any particle so far.
+This memory is the key difference from the GA. In the GA, a good chromosome can be lost unless elitism protects it. In PSO, every particle remembers its best point and the swarm remembers the best point overall, by construction.
+  </aside>
+</section>
+
+<!-- ============================================================ 5 -->
+<section>
+  <h2><span class="num">1.3</span>The velocity update, term by term</h2>
+  <p class="terms"><span>inertia</span><span>cognitive term</span><span>social term</span><span>random factors</span></p>
+  <p class="formula" style="font-size:.74em">\(\mathbf{v}_i(t+1) = \underbrace{w\,\mathbf{v}_i(t)}_{\text{inertia}} + \underbrace{c_1 \mathbf{r}_1 \odot (\mathbf{p}_i - \mathbf{x}_i(t))}_{\text{cognitive: my best}} + \underbrace{c_2 \mathbf{r}_2 \odot (\mathbf{g} - \mathbf{x}_i(t))}_{\text{social: swarm's best}}, \qquad \mathbf{x}_i(t+1) = \mathbf{x}_i(t) + \mathbf{v}_i(t+1)\)</p>
+  <div class="cols" style="grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px">
+    <svg class="dg" id="vu-svg" viewBox="0 0 680 400" role="img" aria-label="Vector diagram of one particle update: the inertia, cognitive and social terms are added head to tail to give the new velocity and the new position."></svg>
+    <div class="stack">
+      <div class="ctl sm"><label>w <input type="range" id="vu-w" min="0" max="1.2" step="0.05" value="0.7"> <b id="vu-wv"></b></label></div>
+      <div class="ctl sm"><label>c₁ <input type="range" id="vu-c1" min="0" max="2.5" step="0.1" value="1.5"> <b id="vu-c1v"></b></label></div>
+      <div class="ctl sm"><label>c₂ <input type="range" id="vu-c2" min="0" max="2.5" step="0.1" value="1.5"> <b id="vu-c2v"></b></label></div>
+      <div class="wbar"><button type="button" class="wbtn run" id="vu-next" style="min-width:12em">add inertia</button><button type="button" class="wbtn" id="vu-rand">new r₁, r₂</button></div>
+      <div class="wstat" id="vu-out" aria-live="polite" style="font-size:14.5px;min-height:7.6em"></div>
+      <div class="vu-key">
+        <p><b>r₁, r₂</b>: random numbers, uniform in [0, 1], drawn new for every particle, every dimension and every iteration. They stretch or shrink each pull, so no two steps are alike.</p>
+        <p><b>c₁</b> (cognitive coefficient): how strongly the particle is pulled back to <i>its own</i> best point p.</p>
+        <p><b>c₂</b> (social coefficient): how strongly it is pulled to <i>the swarm’s</i> best point g. Typical values: c₁ = c₂ ≈ 1.5.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+The heart of PSO is one equation, applied to every particle in every iteration. The new velocity is the sum of three terms.
+Inertia: w times the old velocity. The particle keeps moving in the direction it was going; w, the inertia weight, is between 0 and 1, so the momentum fades.
+Cognitive term: c1 times r1 times (p_i − x_i), a pull back towards the particle's own best point. c1 is the cognitive coefficient.
+Social term: c2 times r2 times (g − x_i), a pull towards the swarm's best point. c2 is the social coefficient.
+r1 and r2 are random numbers, uniform between 0 and 1, drawn fresh for every particle, every dimension and every iteration; the circle-dot means element by element. The randomness makes each particle overshoot or undershoot differently, so the swarm explores the region around and between p and g rather than flying in a straight line.
+Then the position update: add the new velocity to the position.
+Build the diagram with the button. Add inertia: the grey arrow, w times the previous move, drawn from the particle. Add cognitive: the blue arrow, also drawn from the particle, pointing towards its own best p, shortened by c1 r1. Add social: the green arrow from the particle towards the global best g, scaled by c2 r2. Three separate pulls, all acting on the same particle. Arrange head to tail: the blue and green arrows slide along so that each starts at the tip of the previous one; this is vector addition. Show the sum: the red arrow from the particle to the end of the chain is the new velocity, and its tip the new position. The numbers on the right appear as the steps go, and the box underneath reminds you what r1, r2, c1 and c2 are. Then press new r1, r2: the same particle takes a different step. Move w to 0: no momentum. Set c2 to 0: the particle ignores the swarm; set c1 to 0: it ignores its own memory.
+  </aside>
+</section>
+
+<!-- ============================================================ 6 -->
+<section>
+  <h2><span class="num">1.4</span>The PSO algorithm</h2>
+  <p class="terms"><span>initialisation</span><span>evaluation</span><span>update p and g</span><span>iteration</span></p>
+  <div class="cols" style="grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px">
+    <pre class="pseudo" style="font-size:.5em;line-height:1.45;margin:0;padding:14px 18px;border:1.5px solid var(--grid);border-radius:6px;background:var(--code-bg)">
+<b>initialise</b>: for each particle i = 1 … N
+    x<sub>i</sub> ← random point in the box [lb, ub]
+    v<sub>i</sub> ← random velocity
+    p<sub>i</sub> ← x<sub>i</sub>
+g ← the best of all p<sub>i</sub>
+
+<b>repeat</b> until a stopping criterion is met:
+    for each particle i:
+        r<sub>1</sub>, r<sub>2</sub> ← random numbers in [0, 1]
+        v<sub>i</sub> ← w v<sub>i</sub> + c<sub>1</sub> r<sub>1</sub> (p<sub>i</sub> − x<sub>i</sub>) + c<sub>2</sub> r<sub>2</sub> (g − x<sub>i</sub>)
+        x<sub>i</sub> ← x<sub>i</sub> + v<sub>i</sub>, kept inside [lb, ub]
+        if f(x<sub>i</sub>) is better than f(p<sub>i</sub>):  p<sub>i</sub> ← x<sub>i</sub>
+    g ← the best of all p<sub>i</sub>
+<b>return</b> g, f(g)</pre>
+    <div class="stack" style="font-size:.64em">
+      <p>Three operations only: <b>move</b>, <b>evaluate</b>, <b>remember</b>. No selection, crossover or mutation.</p>
+      <p>Evaluations of \(f\) per run: \(N \times\) (iterations + 1). A swarm of 30 for 100 iterations: about 3000.</p>
+      <p>Like the GA, PSO needs only the <b>value</b> of \(f\): no derivatives.</p>
+      <p>Unlike the GA, the variables are <b>continuous</b>: positions and velocities are real numbers.</p>
+    </div>
+  </div>
+  <aside class="notes">
+The complete algorithm in a dozen lines, much shorter than the GA.
+Initialise: put each particle at a random point inside the search box, between the lower bounds lb and upper bounds ub; give it a random velocity; its personal best is its starting point. The global best is the best of those.
+Then repeat: for each particle, draw the random numbers, update the velocity with the equation we just saw, move the particle, keeping it inside the box, evaluate the objective at the new position, and if it is better than the particle's personal best, update the personal best. After all particles have moved, update the global best.
+Stop after a maximum number of iterations or when the swarm stops improving.
+Three operations only: move, evaluate, remember. The cost is the number of particles times the number of iterations, evaluations of f: about 3000 for a swarm of 30 over 100 iterations.
+Like the GA, no derivatives. Unlike the GA, everything is continuous.
+  </aside>
+</section>
+
+<!-- ============================================================ 7 -->
+<section>
+  <h2><span class="num">1.5</span>The parameters: w, c₁, c₂</h2>
+  <p class="terms"><span>inertia weight</span><span>acceleration coefficients</span><span>constriction</span><span>exploration vs exploitation</span></p>
+  <div class="cols" style="grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:24px">
+    <div class="stack" style="font-size:.6em">
+      <table class="t compact" style="font-size:1em">
+        <thead><tr><th>Parameter</th><th>Large</th><th>Small</th></tr></thead>
+        <tbody>
+          <tr><td>\(w\), inertia</td><td>keeps flying: <b>exploration</b></td><td>slows down fast: <b>exploitation</b></td></tr>
+          <tr><td>\(c_1\), cognitive</td><td>particles act alone</td><td>particles forget their own best</td></tr>
+          <tr><td>\(c_2\), social</td><td>the swarm rushes to \(\mathbf{g}\)</td><td>slow information sharing</td></tr>
+        </tbody>
+      </table>
+      <p>Common choices: \(w = 0.4\) to \(0.9\), \(c_1 = c_2 = 1.5\) to \(2\). The <b>constriction</b> values of Clerc and Kennedy, \(w = 0.7298\), \(c_1 = c_2 = 1.4962\), guarantee that the swarm settles.</p>
+      <p>Some versions decrease \(w\) from 0.9 to 0.4 during the run: explore first, then exploit.</p>
+      <p class="small">pyswarm calls them <code>omega</code>, <code>phip</code>, <code>phig</code>; its defaults are 0.5, 0.5, 0.5.</p>
+    </div>
+    <div class="stack">
+      <img class="imgfig" src="assets/img/w9-inertia.png" alt="Best height against iteration for inertia weights 0.4, 0.7 and 0.9, mean of 200 runs on the mountain. w = 0.4 converges fast but finds the highest peak in 92 % of runs; w = 0.7 finds it in 97 % and converges; w = 0.9 finds it in 99 % but only 3 % have converged after 40 iterations.">
+      <p class="small" style="margin:0;font-size:.55em">PSO on the mountain, 20 particles, 40 iterations, 200 runs per value of \(w\) (\(c_1 = c_2 = 1.5\)). “Converged”: within 0.01 m of the summit.</p>
+    </div>
+  </div>
+  <aside class="notes">
+Three parameters control the behaviour of the swarm, and each moves the balance between exploration and exploitation we met last week.
+The inertia weight w: large values keep the particles flying, so they explore; small values make them slow down quickly and settle near p and g: exploitation.
+The cognitive coefficient c1: large values make particles individualists, each circling its own best point. The social coefficient c2: large values make the swarm rush to the global best, fast but risky.
+Typical values: w between 0.4 and 0.9, c1 and c2 between 1.5 and 2. Clerc and Kennedy showed in 2002 that the values 0.7298 and 1.4962 guarantee that the swarm settles down instead of exploding: the constriction coefficients. Some versions start with a large w and decrease it during the run: explore first, exploit later.
+The plot: 200 runs on our mountain for three values of w. With w = 0.4, the swarm converges fast, but in 8 % of the runs onto a lower peak: premature convergence. With w = 0.9, it almost always finds the highest peak, but after 40 iterations it is still buzzing around: only 3 % of the runs have converged precisely. w = 0.7 gives both.
+In pyswarm the parameters are called omega, phip and phig, with defaults of 0.5 for all three: quite exploitative.
+  </aside>
+</section>
+
+<!-- ============================================================ 8 -->
+<section>
+  <h2><span class="num">1.6</span>A swarm on the mountain</h2>
+  <p class="terms"><span>swarm</span><span>global best</span><span>convergence</span></p>
+  <div class="cols" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px">
+    <svg class="dg" id="sw-svg" style="height:510px;width:auto;max-width:100%;margin:0 auto" viewBox="0 0 420 420" role="img" aria-label="Plan view of the mountain range with a swarm of particles; arrows show each particle's last move, blue rings their personal bests and a gold star the global best."></svg>
+    <div class="stack">
+      <div class="wbar"><button type="button" class="wbtn run" id="sw-step">step</button><button type="button" class="wbtn run" id="sw-run">run</button><button type="button" class="wbtn" id="sw-reset">new swarm</button></div>
+      <div class="ctl sm"><label>w <input type="range" id="sw-w" min="0" max="1.1" step="0.05" value="0.7"> <b id="sw-wv"></b></label></div>
+      <div class="ctl sm"><label>c₁ <input type="range" id="sw-c1" min="0" max="2.5" step="0.1" value="1.5"> <b id="sw-c1v"></b></label></div>
+      <div class="ctl sm"><label>c₂ <input type="range" id="sw-c2" min="0" max="2.5" step="0.1" value="1.5"> <b id="sw-c2v"></b></label></div>
+      <div class="ctl sm"><label>N <input type="range" id="sw-n" min="5" max="8" step="1" value="6"> <b id="sw-nv"></b></label></div>
+      <div class="wstat" id="sw-out" aria-live="polite" style="font-size:15px"></div>
+    </div>
+  </div>
+  <aside class="notes">
+The swarm in action on the mountain range of last week: highest peak 1250 m at (6.5, 6.0), three lower peaks.
+Six particles start at random positions with random velocities; a small swarm, so that you can follow every particle. (In practice we use 20 to 50.) Red dots are the particles, the arrows their last move, blue rings their personal bests and the gold star the global best.
+Press step a few times: the particles fly towards a mix of their own best and the star, overshoot, turn and come back, like a flock circling the food. Press run: within about 20 iterations the global best is on the summit, and the six particles keep circling it in ever smaller loops. Compare with the GA last week, which landed within about 0.05 km of the summit: PSO converges continuously, so it can home in to any precision.
+Experiments. Set w to 0.2 and press new swarm: the swarm collapses quickly, sometimes onto a lower peak. Set w to 1.0: the particles keep flying and never settle; the swarm can even explode. Set c2 to 0: no social information, each particle climbs alone, like many independent hikers. Set c1 to 0 with c2 large: everyone rushes to the current star. Press new swarm a few times: with only five to eight particles, now and then the whole swarm settles on a lower peak. That is why real swarms are larger: N between 20 and 50 is typical.
+  </aside>
+</section>
+
+<!-- ============================================================ 9 -->
+<section>
+  <h2><span class="num">1.7</span>Boundaries and velocity limits</h2>
+  <p class="terms"><span>bound handling</span><span>absorbing wall</span><span>reflecting wall</span><span>velocity clamping</span></p>
+  <div class="cols" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px">
+    <svg class="dg" viewBox="0 0 560 340" role="img" aria-label="Three ways to handle a particle that flies past the upper bound: absorb it on the wall, reflect it back inside, or let it fly but ignore it until it returns.">
+      <g font-size="14" font-weight="700" class="acc"><text x="10" y="22">absorb (clip)</text><text x="200" y="22">reflect</text><text x="390" y="22">let it fly, ignore</text></g>
+      <g>
+        <rect x="10" y="40" width="130" height="240" fill="var(--accent-soft)" stroke="var(--accent)"/>
+        <path d="M35 240 L172 62" stroke="#9aa0aa" stroke-width="2" stroke-dasharray="5 3" fill="none"/><circle cx="35" cy="240" r="6" class="fill-ink"/>
+        <circle cx="172" cy="62" r="7" fill="none" stroke="#9aa0aa" stroke-width="2" stroke-dasharray="3 2"/>
+        <path d="M163 62 L148 62" stroke="#B3261E" stroke-width="2"/><path d="M146 62 l7 -4 v8 z" fill="#B3261E"/>
+        <circle cx="140" cy="62" r="7" fill="#B3261E"/>
+        <text x="10" y="302" font-size="12" class="muted">x = min(max(x, lb), ub)</text>
+      </g>
+      <g transform="translate(190 0)">
+        <rect x="10" y="40" width="130" height="240" fill="var(--accent-soft)" stroke="var(--accent)"/>
+        <path d="M35 240 L140 105 L105 62" stroke="#B3261E" stroke-width="2" fill="none"/><circle cx="35" cy="240" r="6" class="fill-ink"/><circle cx="105" cy="62" r="7" fill="#B3261E"/>
+        <text x="10" y="302" font-size="12" class="muted">bounce off the wall</text>
+      </g>
+      <g transform="translate(380 0)">
+        <rect x="10" y="40" width="130" height="240" fill="var(--accent-soft)" stroke="var(--accent)"/>
+        <path d="M35 240 L172 62" stroke="#B3261E" stroke-width="2" fill="none" stroke-dasharray="5 3"/><circle cx="35" cy="240" r="6" class="fill-ink"/><circle cx="172" cy="62" r="7" fill="none" stroke="#B3261E" stroke-width="2"/>
+        <text x="10" y="302" font-size="12" class="muted">outside: f not counted</text>
+      </g>
+      <text x="10" y="332" font-size="13">The box is set by the bounds: lb ≤ x ≤ ub for every variable.</text>
+    </svg>
+    <div class="stack" style="font-size:.62em">
+      <p>A particle can fly <b>outside</b> the allowed range \([\mathbf{lb}, \mathbf{ub}]\). Three common fixes:</p>
+      <ul>
+        <li><b>absorb</b>: put it on the nearest wall (pyswarm does this);</li>
+        <li><b>reflect</b>: bounce it back inside;</li>
+        <li><b>ignore</b>: let it fly, but never accept an outside point as a best.</li>
+      </ul>
+      <div class="callout" style="margin-top:1.1em;font-size:1em">
+        <p style="margin:0 0 .4em"><b>Velocity clamping</b>: the guard against an exploding swarm.</p>
+        <p class="formula" style="margin:.3em 0">\(v_{k} \leftarrow \min\big(\max(v_{k}, -v_{\max,k}),\; v_{\max,k}\big), \qquad v_{\max,k} = \kappa\,(ub_k - lb_k)\)</p>
+        <p style="margin:.4em 0 0">With \(\kappa\) of 0.1 to 0.5, no particle can jump across the whole box in one move, even when \(w\), \(c_1\), \(c_2\) are large.</p>
+      </div>
+      <p class="small" style="margin-top:.9em">pyswarm starts every velocity at a random value in \(\pm(\mathbf{ub} - \mathbf{lb})\) and clips the positions to the box after every move.</p>
+    </div>
+  </div>
+  <aside class="notes">
+A technical detail with practical consequences: what happens when a particle flies past the boundary of the search space? The velocity update knows nothing about bounds.
+Three common strategies. Absorb, or clip: put the particle on the nearest wall; this is what pyswarm does after every move. It is simple, and good when the optimum is on a boundary, which happens often in engineering. Reflect: bounce the particle back inside, like a ball. Ignore: let the particle fly outside, but never accept an outside position as a personal or global best; the attraction of p and g brings it back.
+Velocity clamping: if w is large or c1 and c2 are large, velocities can grow without limit and the swarm explodes. A maximum velocity, often 10 to 50 % of the width of the box in each dimension, prevents it. The constriction coefficients of the last slide achieve the same mathematically.
+All of these depend on the box: the lower and upper bounds of every variable. Remember this, we come back to it in section 2.
+  </aside>
+</section>
+
+<!-- ============================================================ 10 -->
+<section>
+  <h2><span class="num">1.8</span>Convergence and stopping</h2>
+  <p class="terms"><span>convergence</span><span>minstep</span><span>minfunc</span><span>maxiter</span></p>
+  <img class="imgfig" src="assets/img/w9-swarm-iterations.png" alt="Four maps of the mountain at iterations 0, 2, 8 and 30 of PSO. The particles start scattered, fly towards the gold star and gather on the highest peak; arrows show each particle's last move." style="max-height:270px;width:auto;max-width:100%;margin:0 auto">
+  <div class="cols" style="font-size:.6em;margin-top:10px;gap:26px">
+    <div class="stack">
+      <p>As \(\mathbf{p}_i\) and \(\mathbf{g}\) come together, the pulls \(\mathbf{p}_i - \mathbf{x}_i\) and \(\mathbf{g} - \mathbf{x}_i\) shrink, the inertia term fades (\(w &lt; 1\)), and the swarm <b>contracts</b> onto \(\mathbf{g}\). The steps become continuous and smaller and smaller: PSO can home in to any precision.</p>
+    </div>
+    <div class="stack">
+      <p><b>Stopping criteria</b> in pyswarm:</p>
+      <ul>
+        <li><code>maxiter</code>: a maximum number of iterations (default 100);</li>
+        <li><code>minstep</code>: \(\mathbf{g}\) moves less than this (default \(10^{-8}\));</li>
+        <li><code>minfunc</code>: \(f(\mathbf{g})\) improves by less than this (default \(10^{-8}\)).</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">
+How does a swarm converge? Look at the velocity equation. Once a particle is near its personal best and the global best, the pulls towards them are small. The inertia term shrinks by a factor w every iteration. So the steps get smaller and smaller and the swarm contracts onto g.
+The four maps: iteration 0, random positions; iteration 2, particles flying towards the gold star, with large arrows overshooting; iteration 8, most of the swarm on the big mountain; iteration 30, gathered on the summit.
+Because the steps are continuous and shrink smoothly, PSO can home in to any precision, unlike the GA's discrete jumps.
+Stopping: pyswarm stops after maxiter iterations, 100 by default, or earlier when the global best moves less than minstep, or improves the objective by less than minfunc, both 10 to the minus 8 by default. Careful: if the swarm has converged on a lower peak, the same criteria stop it there. Convergence is not proof of the global optimum.
+  </aside>
+</section>
+
+<!-- ============================================================ 11 -->
+<section>
+  <h2><span class="num">1.9</span>Who talks to whom: swarm topologies</h2>
+  <p class="terms"><span>topology</span><span>global best (gbest)</span><span>local best (lbest)</span><span>ring</span></p>
+  <div class="cols" style="gap:24px">
+    <svg class="dg" viewBox="0 0 520 260" role="img" aria-label="Left: the global best or star topology, where every particle is connected to every other. Right: the ring or local best topology, where each particle only talks to its two neighbours.">
+      <g font-size="14" font-weight="700" class="acc"><text x="20" y="22">gbest (star): everyone</text><text x="290" y="22">lbest (ring): neighbours</text></g>
+      <g><path d="M125.0 55.0 L185.1 79.9" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><path d="M125.0 55.0 L210.0 140.0" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><path d="M125.0 55.0 L185.1 200.1" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><path d="M125.0 55.0 L125.0 225.0" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><path d="M125.0 55.0 L64.9 200.1" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><path d="M125.0 55.0 L40.0 140.0" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><path d="M125.0 55.0 L64.9 79.9" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><path d="M185.1 79.9 L210.0 140.0" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><path d="M185.1 79.9 L185.1 200.1" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><path d="M185.1 79.9 L125.0 225.0" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><path d="M185.1 79.9 L64.9 200.1" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><path d="M185.1 79.9 L40.0 140.0" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><path d="M185.1 79.9 L64.9 79.9" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><path d="M210.0 140.0 L185.1 200.1" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><path d="M210.0 140.0 L125.0 225.0" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><path d="M210.0 140.0 L64.9 200.1" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><path d="M210.0 140.0 L40.0 140.0" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><path d="M210.0 140.0 L64.9 79.9" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><path d="M185.1 200.1 L125.0 225.0" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><path d="M185.1 200.1 L64.9 200.1" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><path d="M185.1 200.1 L40.0 140.0" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><path d="M185.1 200.1 L64.9 79.9" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><path d="M125.0 225.0 L64.9 200.1" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><path d="M125.0 225.0 L40.0 140.0" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><path d="M125.0 225.0 L64.9 79.9" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><path d="M64.9 200.1 L40.0 140.0" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><path d="M64.9 200.1 L64.9 79.9" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><path d="M40.0 140.0 L64.9 79.9" stroke="var(--muted)" stroke-width="0.8" opacity="0.6"/><circle cx="125.0" cy="55.0" r="11" fill="#F2B705" stroke="#fff" stroke-width="2"/><circle cx="185.1" cy="79.9" r="11" fill="#B3261E" stroke="#fff" stroke-width="2"/><circle cx="210.0" cy="140.0" r="11" fill="#B3261E" stroke="#fff" stroke-width="2"/><circle cx="185.1" cy="200.1" r="11" fill="#B3261E" stroke="#fff" stroke-width="2"/><circle cx="125.0" cy="225.0" r="11" fill="#B3261E" stroke="#fff" stroke-width="2"/><circle cx="64.9" cy="200.1" r="11" fill="#B3261E" stroke="#fff" stroke-width="2"/><circle cx="40.0" cy="140.0" r="11" fill="#B3261E" stroke="#fff" stroke-width="2"/><circle cx="64.9" cy="79.9" r="11" fill="#B3261E" stroke="#fff" stroke-width="2"/></g><g><path class="line" d="M395.0 55.0 L455.1 79.9"/><path class="line" d="M455.1 79.9 L480.0 140.0"/><path class="line" d="M480.0 140.0 L455.1 200.1"/><path class="line" d="M455.1 200.1 L395.0 225.0"/><path class="line" d="M395.0 225.0 L334.9 200.1"/><path class="line" d="M334.9 200.1 L310.0 140.0"/><path class="line" d="M310.0 140.0 L334.9 79.9"/><path class="line" d="M334.9 79.9 L395.0 55.0"/><circle cx="395.0" cy="55.0" r="11" fill="#F2B705" stroke="#fff" stroke-width="2"/><circle cx="455.1" cy="79.9" r="11" fill="#B3261E" stroke="#fff" stroke-width="2"/><circle cx="480.0" cy="140.0" r="11" fill="#B3261E" stroke="#fff" stroke-width="2"/><circle cx="455.1" cy="200.1" r="11" fill="#B3261E" stroke="#fff" stroke-width="2"/><circle cx="395.0" cy="225.0" r="11" fill="#B3261E" stroke="#fff" stroke-width="2"/><circle cx="334.9" cy="200.1" r="11" fill="#B3261E" stroke="#fff" stroke-width="2"/><circle cx="310.0" cy="140.0" r="11" fill="#B3261E" stroke="#fff" stroke-width="2"/><circle cx="334.9" cy="79.9" r="11" fill="#B3261E" stroke="#fff" stroke-width="2"/></g>
+    </svg>
+    <div class="stack" style="font-size:.62em">
+      <p>The social term uses the best position the particle <b>hears about</b>. The communication network is the <b>topology</b>:</p>
+      <ul>
+        <li><b>gbest</b>: every particle sees the best of the whole swarm, \(\mathbf{g}\). Information spreads instantly: fast convergence, higher risk of a local optimum. pyswarm uses this.</li>
+        <li><b>lbest</b> (ring): each particle sees the best of its \(k\) neighbours, \(\mathbf{l}_i\). Good news travels slowly round the ring, so several sub-swarms explore different peaks for longer: slower, more robust.</li>
+      </ul>
+      <p class="formula" style="font-size:1.05em;margin:4px 0 !important">\(\mathbf{v}_i \leftarrow w\mathbf{v}_i + c_1\mathbf{r}_1 \odot(\mathbf{p}_i - \mathbf{x}_i) + c_2\mathbf{r}_2 \odot(\mathbf{l}_i - \mathbf{x}_i)\)</p>
+    </div>
+  </div>
+  <aside class="notes">
+One more technical idea: who talks to whom. In the version we have seen, every particle knows the global best of the whole swarm. That communication network is called the gbest, or star, topology: everyone connected to everyone. Information spreads instantly, so the swarm converges fast, but if the first good point found is on a lower peak, the whole swarm is drawn there.
+The alternative is a local best, or lbest, topology, often a ring: each particle only talks to its neighbours, say the one on each side, and is attracted to the best position found in its neighbourhood, l_i, instead of g. A good point found by one particle spreads round the ring slowly, one neighbour per iteration, so different parts of the swarm can explore different peaks for longer before agreeing. Slower but more robust on landscapes with many local optima.
+pyswarm uses the global best. Other libraries, such as PySwarms, offer both.
+  </aside>
+</section>
+
+<!-- ============================================================ 12 -->
+<section>
+  <h2><span class="num">1.10</span>PSO and GA side by side</h2>
+  <p class="terms"><span>population-based</span><span>continuous vs discrete</span><span>memory</span></p>
+  <table class="t cmp">
+    <thead><tr><th></th><th>Genetic algorithm</th><th>Particle swarm optimisation</th></tr></thead>
+    <tbody>
+      <tr><td>Inspired by</td><td>evolution, natural selection</td><td>flocks of birds, schools of fish</td></tr>
+      <tr><td>Candidate solution</td><td>chromosome (genes)</td><td>particle (position)</td></tr>
+      <tr><td>How it searches</td><td>selection, crossover, mutation: <b>exchange</b> values</td><td>velocity update: <b>move</b> continuously</td></tr>
+      <tr><td>Memory</td><td>none, unless elitism keeps the best</td><td>every particle keeps \(\mathbf{p}_i\); the swarm keeps \(\mathbf{g}\)</td></tr>
+      <tr><td>Parameters</td><td>population, selection, crossover, mutation rate, elitism</td><td>swarm size, \(w\), \(c_1\), \(c_2\)</td></tr>
+      <tr><td>Best suited to</td><td><b>discrete</b> and mixed variables: integers, lists, yes/no</td><td><b>continuous</b> variables</td></tr>
+      <tr><td>Precision on continuous problems</td><td>near the optimum, varies from run to run</td><td>converges to the optimum, to many decimals</td></tr>
+      <tr><td>Python</td><td>PyGAD: <b>maximises</b> the fitness</td><td>pyswarm: <b>minimises</b> the objective</td></tr>
+    </tbody>
+  </table>
+  <aside class="notes">
+A side-by-side summary of the two metaheuristics. Both are population-based, both need only the value of the objective, both find good solutions on landscapes with many local optima, and neither gives a guarantee.
+The difference is in how they search. The GA exchanges values between parents and makes random jumps: ideal for discrete and mixed variables, catalogue sizes, integers, yes/no decisions; on continuous problems it lands near the optimum and varies from run to run. PSO moves particles continuously with real-valued velocities: designed for continuous variables, where it converges to the optimum with high precision. PSO also has built-in memory: personal bests and the global best are never lost.
+PSO has fewer parameters: the swarm size, w, c1 and c2.
+And a practical trap: PyGAD maximises, pyswarm minimises.
+  </aside>
+</section>
+
+<!-- ============================================================ 13 -->
+<section class="divider" data-background-color="#68246D">
+  <p class="dnum">2</p>
+  <h1>Local and global search</h1>
+  <aside class="notes">Two families of methods, and the one setting that defines a global search: the bounds.</aside>
+</section>
+
+<!-- ============================================================ 14 -->
+<section>
+  <h2><span class="num">2.1</span>Local and global search methods</h2>
+  <p class="terms"><span>local search</span><span>global search</span><span>initial guess x0</span><span>search domain</span></p>
+  <img class="imgfig" src="assets/img/w9-local-global.png" alt="Left: local search on the mountain map, a single path from an initial guess to the nearest lower peak. Right: global search, a dashed box between lb and ub with random points spread over the whole box." style="max-height:300px;width:auto;max-width:100%;margin:0 auto">
+  <div class="cols" style="font-size:.6em;margin-top:8px;gap:26px">
+    <div class="panel">
+      <h3>Local search</h3>
+      <p>Gradient descent, Newton, <code>scipy.optimize.minimize</code>. Starts from <b>one initial guess</b> \(\mathbf{x}_0\) and improves it using the neighbourhood. Fast and precise; finds the optimum of the basin it starts in. Bounds are optional.</p>
+    </div>
+    <div class="panel">
+      <h3>Global search</h3>
+      <p>GA, PSO, differential evolution, multi-start. Needs <b>no starting point</b>, but a <b>search domain</b>: the box \(\mathbf{lb} \le \mathbf{x} \le \mathbf{ub}\). Spreads over the whole box; more evaluations; finds the global optimum with high probability.</p>
+    </div>
+  </div>
+  <aside class="notes">
+A distinction that matters when choosing a method. Local search methods start from one initial guess x0 and improve it using information from its neighbourhood: the slope, the curvature. Gradient descent, Newton's method, every method of scipy.optimize.minimize. They are fast and precise, but they find the optimum of the basin in which they start. On the left: the initial guess sits in the basin of the peak at (3, 2.5), so that is where the search ends. Bounds are optional for local methods; without them the search can go anywhere.
+Global search methods, the GA, PSO, differential evolution, or simply running a local method from many starting points, need no initial guess. Instead they need a search domain: a box defined by a lower bound and an upper bound for every variable. On the right, the box from lb = (1, 1) to ub = (9.5, 9), and an initial population spread over the whole box. They cost many more evaluations but find the global optimum with high probability, provided it lies inside the box.
+So for a local method, the key choice is x0; for a global method, the key choice is the box.
+  </aside>
+</section>
+
+<!-- ============================================================ 15 -->
+<section>
+  <h2><span class="num">2.2</span>Setting the search domain: lower and upper bounds</h2>
+  <p class="terms"><span>lb</span><span>ub</span><span>bounds</span><span>gene_space</span></p>
+  <table class="t compact" style="font-size:.54em">
+    <thead><tr><th>Library</th><th>How the bounds are given</th><th>Role of the bounds</th></tr></thead>
+    <tbody>
+      <tr><td><code>scipy.optimize.minimize</code></td><td><code>bounds=[(700, 3000), (0, 2600)]</code><br>one <code>(low, high)</code> pair per variable</td><td>optional (L-BFGS-B, TNC, SLSQP, …); an initial guess <code>x0</code> is still required</td></tr>
+      <tr><td><code>pygad.GA</code></td><td><code>gene_space=[{"low": 700, "high": 3000},</code><br><code>&nbsp;           {"low": 0, "high": 2600}]</code></td><td>initial population and all later genes stay in range (<code>init_range_low/high</code> only set generation 0)</td></tr>
+      <tr><td><code>pyswarm.pso</code></td><td><code>lb=[700, 0], ub=[3000, 2600]</code></td><td><b>required</b>: the swarm starts uniform in the box, positions are clipped to it, initial speeds scale with <code>ub − lb</code></td></tr>
+    </tbody>
+  </table>
+  <div class="cols" style="gap:24px;margin-top:12px">
+    <ul style="font-size:.6em;margin:0">
+      <li>use <b>physical</b> limits: the site boundary, the smallest and largest member sizes, the range of a valve;</li>
+      <li>the optimum must lie <b>inside</b> the box: too narrow and you miss it;</li>
+      <li>too wide wastes effort: with \(n\) variables the volume grows like \(\text{width}^n\);</li>
+      <li>very different scales (metres and degrees)? Rescale the variables, for example to \([0, 1]\).</li>
+    </ul>
+    <p class="callout" style="font-size:.62em;margin:0">For a global method, the bounds <b>are</b> the problem definition: the search never looks outside the box.</p>
+  </div>
+  <aside class="notes">
+How are the bounds set in practice? Each library does it differently, so this table is worth keeping.
+SciPy's minimize: bounds is an optional list with one (low, high) pair per variable, accepted by L-BFGS-B, TNC, SLSQP and a few others. A starting point x0 is still required.
+PyGAD: gene_space with a dictionary of low and high for each gene keeps both the initial population and all later genes inside the range. init_range_low and init_range_high only set the range of the random first generation; mutation can later push genes outside it, as we saw last week.
+pyswarm: lb and ub are required. The initial swarm is drawn uniformly in the box, every position is clipped to the box after each move, and the initial velocities are random values up to the width of the box.
+How to choose the box? Use physical limits: the site boundary, the smallest and largest sizes available. Make sure the optimum is inside: a global method never looks outside the box. Do not make it needlessly wide: the volume of the box, and so the search effort, grows with the width to the power of the number of variables. And if variables have very different scales, rescale them.
+In the wind farm problem after the break, the box is the land downstream of the existing turbines: x from 700 to 3000 m along the wind, y from 0 to 2600 m across it.
+  </aside>
+</section>
+
+<!-- ============================================================ 16 -->
+<section class="divider" data-background-color="#68246D">
+  <p class="dnum">3</p>
+  <h1>PSO in Python with pyswarm</h1>
+  <aside class="notes">A tiny library with a single function.</aside>
+</section>
+
+<!-- ============================================================ 17 -->
+<section>
+  <h2><span class="num">3.1</span>The pyswarm library</h2>
+  <p class="terms"><span>pso()</span><span>lb, ub</span><span>swarmsize</span><span>omega, phip, phig</span></p>
+  <div class="cols" style="grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px">
+    <table class="t compact" style="font-size:.56em">
+      <thead><tr><th>Argument of <code>pso(func, lb, ub, …)</code></th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>func</code></td><td>the objective \(f(\mathbf{x})\) to <b>minimise</b>; <code>x</code> is a NumPy array</td></tr>
+        <tr><td><code>lb</code>, <code>ub</code></td><td>lower and upper bounds, one value per variable</td></tr>
+        <tr><td><code>swarmsize</code></td><td>number of particles \(N\) (default 100)</td></tr>
+        <tr><td><code>omega</code>, <code>phip</code>, <code>phig</code></td><td>\(w\), \(c_1\), \(c_2\) (defaults 0.5)</td></tr>
+        <tr><td><code>maxiter</code></td><td>maximum number of iterations (default 100)</td></tr>
+        <tr><td><code>minstep</code>, <code>minfunc</code></td><td>stop when \(\mathbf{g}\) or \(f(\mathbf{g})\) stops changing</td></tr>
+        <tr><td><code>ieqcons</code>, <code>f_ieqcons</code></td><td>inequality constraints \(c_j(\mathbf{x}) \ge 0\)</td></tr>
+        <tr><td><code>args</code></td><td>extra arguments passed to <code>func</code></td></tr>
+        <tr><td><code>seed</code></td><td>makes a run repeatable</td></tr>
+        <tr><td><code>debug</code></td><td>print the progress every iteration</td></tr>
+      </tbody>
+    </table>
+    <div class="stack" style="font-size:.62em">
+      <p>Install: <code>pip install pyswarm==0.9.0</code></p>
+      <p>One function: <code>xopt, fopt = pso(func, lb, ub, …)</code> returns the best position \(\mathbf{g}\) and \(f(\mathbf{g})\).</p>
+      <p class="callout" style="font-size:1em">pyswarm <b>minimises</b>, like SciPy. PyGAD maximises. To maximise a profit \(P\), minimise \(-P\).</p>
+      <p class="small">Version 1.x (2026) returns a result object instead: <code>res = pso(…)</code>, then <code>res.x</code> and <code>res.fun</code>. These notes use 0.9.0, which matches the handout.</p>
+    </div>
+  </div>
+  <aside class="notes">
+pyswarm is a small library with a single function, pso. Its arguments: the objective function, which receives a NumPy array x and returns one number to be minimised; the lower and upper bounds, required; the swarm size, 100 by default; omega, phip and phig, which are our w, c1 and c2, all 0.5 by default; the maximum number of iterations; the two stopping tolerances, minstep and minfunc; optional inequality constraints, each a function that must be greater than or equal to zero at a feasible point; args for extra parameters of the objective; seed for repeatability; and debug to print the progress.
+It returns two values: the best position found, the global best g, and the objective there.
+pyswarm minimises, like SciPy; PyGAD maximises. To maximise a profit, minimise minus the profit.
+One version warning. In 2026 pyswarm 1.0 changed the return value to a result object, like SciPy's: res.x and res.fun. These notes, and the handout, use the classic form, so install version 0.9.0: pip install pyswarm==0.9.0. If you have version 1, write res = pso(...) and use res.x and res.fun.
+  </aside>
+</section>
+
+<!-- ============================================================ 18 -->
+<section>
+  <h2><span class="num">3.2</span>The bumpy function again, with pyswarm</h2>
+  <p class="terms"><span>lb, ub</span><span>xopt, fopt</span><span>seed</span></p>
+  <p class="formula" style="font-size:.6em">\(f(x, y) = (x-\pi)^2 + (y-\tfrac{\pi}{2})^2 + \sin(3x+\tfrac{\pi}{3}) + \sin(4y-\tfrac{\pi}{4})\, e^{-((x-3)^2+(y-3)^2)}\)</p>
+  <div class="cols" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:22px">
+    <div class="py xs" data-hint="pyswarm installs on the first run"><pre>
+import numpy as np
+from pyswarm import pso
+
+def f(p):
+    x, y = p
+    return ((x - np.pi)**2 + (y - np.pi/2)**2 + np.sin(3*x + np.pi/3)
+            + np.sin(4*y - np.pi/4) * np.exp(-((x - 3)**2 + (y - 3)**2)))
+
+lb = [-10, -10]                  # lower bounds of x and y
+ub = [10, 10]                    # upper bounds of x and y
+xopt, fopt = pso(f, lb, ub, swarmsize=50, maxiter=100, seed=1)
+print("best (x, y) =", np.round(xopt, 4))
+print("minimum f   =", round(fopt, 5))
+</pre></div>
+    <div class="stack" style="font-size:.62em">
+      <p>The same function as last week’s PyGAD example, but no sign change: pyswarm minimises \(f\) directly.</p>
+      <p>The box \([-10, 10]^2\) contains all three local minima; the swarm finds the global one at \((3.2799, 1.5500)\), \(f = -1.06076\).</p>
+      <p>No initial guess: the bounds define where to look.</p>
+    </div>
+  </div>
+  <aside class="notes">
+The handout's example, now with pyswarm. The objective takes one argument, an array x with two entries. Note: no fitness function with three arguments as in PyGAD, and no minus sign: pyswarm minimises.
+The search domain: lb = (−10, −10), ub = (10, 10). Fifty particles, at most 100 iterations, and a seed so that we all get the same answer.
+Run it: (3.2799, 1.5500), f = −1.06076: the global minimum to all the digits printed. Last week PyGAD gave (3.2826, 1.5561).
+No initial guess anywhere: the bounds alone tell the swarm where to look.
+  </aside>
+</section>
+
+<!-- ============================================================ 19 -->
+<section>
+  <h2><span class="num">3.3</span>Ten runs: PSO is precise on continuous problems</h2>
+  <p class="terms"><span>repeat runs</span><span>continuous search</span><span>precision</span></p>
+  <div class="py side xs" data-hint="last week the GA runs differed: these?" style="--code-w:58%"><pre>
+import numpy as np
+from pyswarm import pso
+
+def f(p):
+    x, y = p
+    return ((x - np.pi)**2 + (y - np.pi/2)**2 + np.sin(3*x + np.pi/3)
+            + np.sin(4*y - np.pi/4) * np.exp(-((x - 3)**2 + (y - 3)**2)))
+
+print("run       x          y           f(x, y)")
+for run in range(1, 11):
+    xopt, fopt = pso(f, [-10, -10], [10, 10], swarmsize=50, maxiter=100)
+    print("%3d  %9.5f  %9.5f  %12.7f" % (run, xopt[0], xopt[1], fopt))
+</pre></div>
+  <aside class="notes">
+The experiment of last week, repeated with PSO: ten runs without a seed.
+Run it: all ten answers agree to about four decimal places in x and y and seven in f. Last week, ten GA runs differed in the second or third decimal of x. That is the continuous search at work: particle steps shrink smoothly as the swarm contracts, while the GA can only exchange values and jump.
+So, on continuous problems: PSO for precision. On discrete or mixed problems: the GA's way of searching is the natural one.
+Now a short break, and then one engineering problem, three optimisers.
+  </aside>
+</section>
+
+<!-- ============================================================ 20 -->
+<section class="divider" data-background-color="#68246D">
+  <p class="dnum">4</p>
+  <h1>One problem, three optimisers: placing a sixth turbine</h1>
+  <aside class="notes">The second half: an engineering problem that we code together in the Jupyter notebook, then solve with a gradient method, the GA and PSO.</aside>
+</section>
+
+<!-- ============================================================ 21 -->
+<section>
+  <h2><span class="num">4.1</span>Where should the sixth turbine go?</h2>
+  <p class="terms"><span>micro-siting</span><span>decision variables</span><span>bounds</span><span>objective</span></p>
+  <div class="cols" style="grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px">
+    <img class="imgfig" src="assets/img/w9-site.png" alt="Map of the site: five existing turbines in a column near x = 400 to 600 m, a 200 m hill centred at (2400, 1525), the dashed search area from x = 700 to 3000 m, and an example candidate site with a dashed cable to turbine 1 and the shaded land rectangle around all six turbines.">
+    <div class="stack" style="font-size:.6em">
+      <p>Five turbines (week 5’s 80 m rotor) stand <b>upstream</b>; the wind blows along \(x\). One more goes <b>downstream</b>, where there is a 200 m hill.</p>
+      <ul>
+        <li><b>Variables</b>: the position \((x, y)\) in m. <b>Bounds</b>: \(700 \le x \le 3000\), \(0 \le y \le 2600\).</li>
+        <li><b>Gains</b>: the hill speeds up the wind.</li>
+        <li><b>Losses</b>: the <b>wakes</b> of the five turbines slow it down.</li>
+        <li><b>Cable</b> to turbine 1: £25 per m per year.</li>
+        <li><b>Land</b>: the rectangle covering all six turbines, £0.03 per m² per year.</li>
+      </ul>
+      <p><b>Maximise</b> the annual profit of the new turbine, in £k per year.</p>
+    </div>
+  </div>
+  <aside class="notes">
+The problem for the second half, a classic called turbine micro-siting. A wind farm has five turbines, the 80 m rotor of week 5, in a staggered column. The wind blows along x, so they are upstream. The developer can add a sixth turbine downstream, where there is one hill, 200 m high. Where should it go?
+The decision variables are its position, x and y, in metres. The bounds are the land downstream of the farm: x from 700 to 3000 m, y from 0 to 2600 m.
+What pulls the turbine where? The hill speeds up the wind, and power goes with the cube of the speed: a strong pull towards the hill. The wakes of the five turbines slow the wind down: behind each turbine there is a stripe of slow air. The costs: a cable to turbine 1, which connects the farm to the grid, at £25 per metre per year; and the land, because the farm rents the rectangle that covers all its turbines, at £0.03 per square metre per year. The further the new turbine is from the farm, the longer the cable and the bigger the rectangle.
+So the hill gives the best wind but is far and expensive; close to the farm the costs are low but the wakes take the wind. That is the trade-off the optimisers must settle.
+  </aside>
+</section>
+
+<!-- ============================================================ 22 -->
+<section>
+  <h2><span class="num">4.2</span>The model: wakes and the hill</h2>
+  <p class="terms"><span>Gaussian wake</span><span>wake deficit</span><span>speed-up</span></p>
+  <div class="cols" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px">
+    <img class="imgfig" src="assets/img/w9-wake.png" alt="Map of the wind speed downstream of the five turbines: five pale stripes of slow wind behind the turbines that widen and fade downstream, and faster wind over the hill.">
+    <div class="stack" style="font-size:.6em">
+      <p><b>Wake</b> of turbine \(i\), at \(\Delta x\) downstream and \(\Delta y\) across the wind:</p>
+      <p class="formula" style="font-size:1.05em">\(d_i = 0.4\,e^{-\Delta x/1200}\,\exp\!\left(-\dfrac{\Delta y^2}{2\sigma^2}\right),\quad \sigma = 40 + 0.08\,\Delta x\)</p>
+      <ul>
+        <li>a bell curve across the wind: deepest behind the turbine;</li>
+        <li>wider (\(\sigma\) grows) and weaker (\(e^{-\Delta x/1200}\)) downstream;</li>
+        <li>the five losses are added: \(d = \sum_i d_i\).</li>
+      </ul>
+      <p><b>Hill</b>: a bell-shaped bump of height 200 m; 1.5 % more wind per 10 m:</p>
+      <p class="formula" style="font-size:1.05em">\(v = 8\,(1 + 0.0015\,z)\,(1 - d)\ \text{m/s}\)</p>
+    </div>
+  </div>
+  <aside class="notes">
+The physics, deliberately simple, and all of it in a few lines of NumPy in the notebook.
+A wake: behind a turbine the wind is slower, because the rotor has taken energy out of it. We use a Gaussian wake model. At a distance delta x downstream and delta y across the wind, the fraction of the wind speed lost is a bell curve in delta y: deepest straight behind the turbine, fading to the sides. Its width sigma grows with distance, and its depth decays with distance, because the wake mixes with the surrounding air. With five turbines we simply add the five losses.
+The hill: a bell-shaped bump, 200 m high, and the wind gets 1.5 % faster for every 10 m of elevation. The wind speed at the new turbine is 8 m/s times the hill speed-up times one minus the wake loss.
+The map shows the result: five stripes of slow air behind the turbines, getting wider and fainter, and faster wind over the hill. Notice the gaps between the stripes: there the wind is almost free.
+  </aside>
+</section>
+
+<!-- ============================================================ 23 -->
+<section>
+  <h2><span class="num">4.3</span>The costs and the objective</h2>
+  <p class="terms"><span>cable cost</span><span>land cost</span><span>objective function</span></p>
+  <div class="cols" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px;font-size:.6em">
+    <div class="stack">
+      <p><b>Revenue</b>: week 5’s power, 95 % availability, £60 per MWh:</p>
+      <p class="formula">\(P = \tfrac12 \rho A \eta v^3, \qquad R = 60 \times P \times 8760 \times 0.95\)</p>
+      <p><b>Cable</b>: a straight line to turbine 1 at \((x_1, y_1)\):</p>
+      <p class="formula">\(C_{\text{cable}} = 0.025\sqrt{(x - x_1)^2 + (y - y_1)^2}\ \ \text{£k/yr}\)</p>
+      <p><b>Land</b>: the rectangle around all six turbines:</p>
+      <p class="formula">\(C_{\text{land}} = 0.00003\,\big(\max x_k - \min x_k\big)\big(\max y_k - \min y_k\big)\ \ \text{£k/yr}\)</p>
+      <p class="callout" style="font-size:1em"><b>Maximise</b> \(\ \text{profit}(x, y) = R - C_{\text{cable}} - C_{\text{land}}\)</p>
+    </div>
+    <div class="panel">
+      <h3>In the notebook, step by step</h3>
+      <ol style="font-size:.95em;margin:0">
+        <li>the farm and the hill: <code>elevation(x, y)</code></li>
+        <li>the wakes: <code>wake_deficit</code>, <code>wind_speed</code></li>
+        <li>power, costs: <code>cable_cost</code>, <code>land_cost</code>, <code>profit</code></li>
+        <li>the landscape: a contour map</li>
+        <li>gradient: <code>scipy.optimize.minimize</code></li>
+        <li>GA: <code>pygad.GA</code></li>
+        <li>PSO: <code>pyswarm.pso</code></li>
+        <li>ten runs of each, and a plot</li>
+      </ol>
+      <p style="margin:.6em 0 0">Only NumPy, SciPy, PyGAD, pyswarm and Matplotlib; every function works on single points and on grids.</p>
+    </div>
+  </div>
+  <aside class="notes">
+The economics. Revenue is week 5's power formula, half rho A eta v cubed, times 8760 hours times 95 % availability, sold at £60 per MWh.
+The cable runs in a straight line to turbine 1, at £25 per metre per year, which is 0.025 £k.
+The land: the farm rents the rectangle that covers all six turbines, from the smallest to the largest x, and from the smallest to the largest y. If the new turbine stays next to the farm, the rectangle hardly grows; if it goes to the hill, the rectangle becomes four times longer. £0.03 per square metre per year, which is £300 per hectare.
+The objective: profit equals revenue minus cable minus land, to be maximised.
+Now we switch to the notebook, week9_particle_swarm, Part B, and write it together in eight steps, the panel on the right. Steps 1 to 3 build the model; step 4 draws the landscape; steps 5 to 7 are the three optimisers; step 8 repeats the metaheuristics ten times. The next slides summarise what we find.
+  </aside>
+</section>
+
+<!-- ============================================================ 24 -->
+<section>
+  <h2><span class="num">4.4</span>The landscape</h2>
+  <p class="terms"><span>contour plot</span><span>local optima</span><span>active bound</span></p>
+  <div class="cols" style="grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px">
+    <img class="imgfig" src="assets/img/w9-landscape.png" alt="Contour map of the annual profit of the new turbine: pale stripes behind the five turbines, local maxima in the gaps between the wakes on the left edge x = 700, and a gold star at the global maximum, 438.3 £k per year, on the hill.">
+    <div class="stack" style="font-size:.62em">
+      <p>With two variables we can still <b>see</b> the objective: <code>profit</code> on a grid, <code>plt.contourf</code> (notebook, step 4).</p>
+      <ul>
+        <li>The wakes cut the landscape into <b>ridges and valleys</b>.</li>
+        <li>On the edge \(x = 700\), every gap between two wakes is a <b>local maximum</b> (about 286 to 330 £k/yr): cheap cable and land, almost free wind.</li>
+        <li>The <b>global maximum</b>, about <b>438 £k/yr</b>, is on the hill, between the wakes of turbines 3 and 4.</li>
+      </ul>
+      <p class="small">With ten new turbines (20 variables) no picture is possible: that is when we need the optimisers most.</p>
+    </div>
+  </div>
+  <aside class="notes">
+Step 4 in the notebook: with two variables we can cheat and look. Evaluate the profit on a grid and draw a contour map, as in week 3.
+The wakes cut the landscape into ridges and valleys. On the left edge, at x = 700, every gap between two wakes is a local maximum: the cable and the land are cheap there, and between the wakes the wind is almost free. These are worth between about 286 and 330 £k per year. They sit on the bound x = 700: the bound is active, which is worth a second look in any real study.
+The global maximum, about 438 £k per year, is on the hill, just upstream of the top and between the wakes of turbines 3 and 4. A hundred £k per year better than the best gap.
+In a real project, with ten new turbines and twenty variables, no such picture exists. So let us pretend we cannot see the map and try three optimisers.
+  </aside>
+</section>
+
+<!-- ============================================================ 25 -->
+<section>
+  <h2><span class="num">4.5</span>Three optimisers, one budget</h2>
+  <p class="terms"><span>local search</span><span>global search</span><span>same bounds</span></p>
+  <table class="t compact" style="font-size:.56em">
+    <thead><tr><th>Step</th><th>Method</th><th>Library</th><th>Sign</th><th>Search domain</th><th>Settings</th></tr></thead>
+    <tbody>
+      <tr><td>5</td><td>L-BFGS-B (gradient)</td><td><code>scipy.optimize.minimize</code></td><td>minimise −profit</td><td>start <code>x0</code> + <code>bounds</code></td><td>3 starts: (1000, 600), (1200, 1500), (1500, 2300)</td></tr>
+      <tr><td>6</td><td>Genetic algorithm</td><td><code>pygad.GA</code></td><td>maximise profit</td><td><code>gene_space</code></td><td>30 chromosomes × 100 generations, rank selection, 1 elite</td></tr>
+      <tr><td>7</td><td>Particle swarm</td><td><code>pyswarm.pso</code></td><td>minimise −profit</td><td><code>lb</code>, <code>ub</code></td><td>30 particles × 100 iterations, \(w = 0.7\), \(c_1 = c_2 = 1.5\)</td></tr>
+    </tbody>
+  </table>
+  <div class="cols" style="gap:24px;margin-top:14px;font-size:.6em">
+    <ul style="margin:0">
+      <li>The <b>same box</b> for all three: \(700 \le x \le 3000\), \(0 \le y \le 2600\).</li>
+      <li>The <b>same budget</b> for the two metaheuristics: about 3000 evaluations of <code>profit</code>.</li>
+      <li>Seeds (<code>random_seed</code>, <code>seed</code>) make each run repeatable; step 8 changes them.</li>
+    </ul>
+    <p class="callout" style="font-size:1em;margin:0">Watch the signs: SciPy and pyswarm <b>minimise</b>, PyGAD <b>maximises</b>. The same <code>profit</code> function serves all three.</p>
+  </div>
+  <aside class="notes">
+Steps 5 to 7 in the notebook: three optimisers on the same function and the same box.
+The gradient method, L-BFGS-B from SciPy's minimize: it needs a starting point, and accepts the bounds. Three engineers each make a sensible first guess not far from the existing farm.
+The genetic algorithm with PyGAD: the bounds become gene_space; 30 chromosomes for 100 generations, rank selection and one elite, as last week.
+PSO with pyswarm: the bounds are lb and ub; 30 particles for up to 100 iterations, with w = 0.7 and c1 = c2 = 1.5.
+The two metaheuristics get the same budget, about 3000 evaluations, so the comparison is fair. The seeds make each run repeatable; in step 8 we change them to see the spread.
+And watch the signs: SciPy and pyswarm minimise, so we pass minus the profit; PyGAD maximises, so the fitness is the profit itself.
+  </aside>
+</section>
+
+<!-- ============================================================ 26 -->
+<section>
+  <h2><span class="num">4.6</span>Comparing the three methods</h2>
+  <p class="terms"><span>robustness</span><span>precision</span><span>cost</span></p>
+  <img class="imgfig" src="assets/img/w9-compare.png" alt="Left: profit map with the three gradient runs ending on the edge x = 700 in gaps between wakes, and a 60 m zoom around the optimum on the hill with ten scattered GA answers and ten PSO answers on top of each other. Right: zoom of the profits: the GA runs between 437.8 and 438.26, the PSO runs all at 438.26." style="max-height:300px;width:auto;max-width:100%;margin:0 auto">
+  <table class="t compact" style="font-size:.55em;margin-top:8px">
+    <thead><tr><th>Method</th><th>Search</th><th>Profit (£k/yr)</th><th>Evaluations</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><td>L-BFGS-B, 3 starts</td><td>local, gradient</td><td>330.0, 314.0, 286.0</td><td>42 to 147 per start</td><td>stuck next to the farm</td></tr>
+      <tr><td>GA, 10 runs</td><td>global, discrete</td><td>437.78 to 438.26</td><td>≈ 3000</td><td>near-optimal, varies</td></tr>
+      <tr><td>PSO, 10 runs</td><td>global, continuous</td><td>438.26, every run</td><td>≤ 3030</td><td><b>the optimum</b></td></tr>
+    </tbody>
+  </table>
+  <aside class="notes">
+The results of the notebook, over ten runs of each global method.
+The gradient method, from three starting points, ends on the edge next to the farm, each time in the gap between wakes nearest its start: 330, 314 and 286 £k per year. Fast, but it only knows its own neighbourhood.
+The GA, ten seeds: all ten on the hill, between 437.8 and 438.26 £k per year, with positions scattered over about 20 metres around the optimum: the zoom on the left shows them. Near-optimal, and a little different every run.
+PSO, ten seeds: all ten at 438.26, the optimum, on top of each other in the zoom.
+Over 20 years, the difference between the best gradient answer and the optimum is more than £2 million: worth some computing time.
+  </aside>
+</section>
+
+<!-- ============================================================ 27 -->
+<section>
+  <h2><span class="num">4.7</span>Why each method behaved as it did</h2>
+  <p class="terms"><span>basin of attraction</span><span>exchange vs move</span><span>hybrid</span></p>
+  <div class="cols" style="gap:24px;font-size:.62em">
+    <ul>
+      <li><b>Gradient</b>: follows the slope from \(\mathbf{x}_0\). Each gap between the wakes is a basin of attraction; the answer depends only on the start. From (2500, 1000) it finds the optimum: ideal when a good start is known, or to <b>polish</b> an answer.</li>
+      <li><b>GA</b>: its population covers the whole box, so it finds the hill. But crossover only exchanges existing \(x\) and \(y\) values, and mutation jumps at random: it never quite settles on the exact point.</li>
+      <li><b>PSO</b>: also global, but particles move with continuously shrinking steps, so the swarm homes in on the optimum.</li>
+    </ul>
+    <div class="stack">
+      <p class="callout" style="font-size:1em"><b>Rules of thumb.</b> Continuous variables, many local optima: <b>PSO</b>. Discrete or mixed variables: <b>GA</b>. Smooth, single peak or a good start: <b>gradient</b>. For the best of both: a global search, then a gradient polish.</p>
+      <p>Cost matters when \(f\) is a simulation: 3000 evaluations of a one-minute model take two days.</p>
+    </div>
+  </div>
+  <aside class="notes">
+Why did each method behave as it did? The gradient method follows the slope from its starting point, so the start decides the answer: each gap between the wakes is a basin of attraction. Start it at (2500, 1000), near the hill, and it finds the optimum in 45 evaluations. It is the right tool when a good starting point is known, and the perfect tool to polish the answer of a global method.
+The GA's population covered the whole box, so it found the hill. But crossover only exchanges existing x and y values between parents, and mutation jumps at random, so it never settles exactly on the optimum: near-optimal, different every run.
+PSO is also a global search, but its particles move with continuous steps that shrink as the swarm contracts, so it homes in on the optimum.
+Rules of thumb: continuous variables with many local optima, PSO; discrete or mixed variables, GA; smooth single-peak problems or a known good start, a gradient method; and very often, a global search followed by a gradient polish.
+Finally, cost. All of this took seconds because our profit is a formula. If each evaluation were a one-minute simulation, 3000 evaluations would take two days; the gradient method's 50 evaluations, under an hour.
+  </aside>
+</section>
+
+<!-- ============================================================ 29 -->
+<section>
+  <h2>Summary</h2>
+  <p class="terms"><span>particle</span><span>velocity update</span><span>w, c₁, c₂</span><span>lb, ub</span><span>pyswarm</span></p>
+  <div class="cols" style="font-size:.68em">
+    <ul>
+      <li><b>PSO</b>: a swarm of particles with positions \(\mathbf{x}_i\), velocities \(\mathbf{v}_i\), personal bests \(\mathbf{p}_i\) and a global best \(\mathbf{g}\).</li>
+      <li>\(\mathbf{v} \leftarrow w\mathbf{v} + c_1\mathbf{r}_1 \odot (\mathbf{p} - \mathbf{x}) + c_2\mathbf{r}_2 \odot (\mathbf{g} - \mathbf{x})\), then \(\mathbf{x} \leftarrow \mathbf{x} + \mathbf{v}\): inertia, cognitive and social terms.</li>
+      <li>\(w\), \(c_1\), \(c_2\) balance exploration and exploitation; bounds, velocity limits and topology are technical choices.</li>
+    </ul>
+    <ul>
+      <li><b>Local</b> search needs a start \(\mathbf{x}_0\); <b>global</b> search needs a box \([\mathbf{lb}, \mathbf{ub}]\).</li>
+      <li><b>pyswarm</b>: <code>xopt, fopt = pso(f, lb, ub, …)</code>; it minimises.</li>
+      <li>The sixth turbine: gradient stuck in a gap next to the farm, GA near-optimal, PSO the optimum.</li>
+    </ul>
+  </div>
+  <aside class="notes">
+Recap. PSO: a swarm of particles, each with a position, a velocity and a memory of its best position, sharing a global best. One velocity update with three terms, inertia, cognitive and social, then a position update. The parameters w, c1 and c2 balance exploration and exploitation; bound handling, velocity limits and the topology are the technical details that make it work in practice.
+Local search methods need a starting point; global search methods need a search box, the lower and upper bounds.
+pyswarm: one function, which minimises.
+And for the sixth turbine: the gradient method stuck in whichever gap between the wakes it started near, the GA near the optimum, PSO on it.
+That completes the optimisation part of the module.
+  </aside>
+</section>
+
+<!-- ============================================================ 30 -->
+<section>
+  <h2>Practise</h2>
+  <p class="terms"><span>notebook</span><span>notes</span></p>
+  <div class="cols" style="font-size:.74em">
+    <div class="stack">
+      <p><b>Notes:</b> <a href="week9.html">week9.html</a>, with PSO written from scratch in NumPy and the turbine problem explained step by step.</p>
+      <p><b>Notebook:</b> <code>week9_particle_swarm.ipynb</code> on the notes page: Part B is the code we wrote in class, plus exercises.</p>
+    </div>
+    <div class="panel">
+      <h3>Try at home</h3>
+      <ul style="font-size:.88em">
+        <li>Start L-BFGS-B from (2500, 1000). What does it find?</li>
+        <li>Polish the GA’s answer with L-BFGS-B. Does it reach 438.26?</li>
+        <li>Double the land price. Is the hill still worth it? Do five PSO seeds agree?</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">
+Before next time: the notes page has PSO written from scratch in about fifteen lines of NumPy, and the turbine problem step by step. The notebook has all the code we wrote in class, and the exercises.
+The exercises on the right: a gradient method with a good start; a hybrid, polishing the GA's answer with a gradient method; and a change of problem: double the land price and see whether the hill is still worth it, and whether the swarm still finds it every time.
+  </aside>
+</section>
+
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.2.1/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.2.1/plugin/notes/notes.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="assets/slides.js"></script>
+<script src="assets/slides-week9.js"></script>
+</body>
+</html>
