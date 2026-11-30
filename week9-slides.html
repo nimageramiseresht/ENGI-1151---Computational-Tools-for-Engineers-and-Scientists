@@ -253,9 +253,9 @@ Like the GA, no derivatives. Unlike the GA, everything is continuous.
           <tr><td>\(c_2\), social</td><td>the swarm rushes to \(\mathbf{g}\)</td><td>slow information sharing</td></tr>
         </tbody>
       </table>
-      <p>Common choices: \(w = 0.4\) to \(0.9\), \(c_1 = c_2 = 1.5\) to \(2\). The <b>constriction</b> values of Clerc and Kennedy, \(w = 0.7298\), \(c_1 = c_2 = 1.4962\), guarantee that the swarm settles.</p>
+      <p>Common choices are: </p>\(w = 0.4\) to \(0.9\), \(c_1 = c_2 = 1.5\) to \(2\)</p> The <b>constriction</b> values of Clerc and Kennedy, \(w = 0.7298\), \(c_1 = c_2 = 1.4962\), guarantee that the swarm settles.</p>
       <p>Some versions decrease \(w\) from 0.9 to 0.4 during the run: explore first, then exploit.</p>
-      <p class="small">pyswarm calls them <code>omega</code>, <code>phip</code>, <code>phig</code>; its defaults are 0.5, 0.5, 0.5.</p>
+      <p class="small"> In pyswarm they are called <code>omega</code>, <code>phip</code>, <code>phig</code>; its defaults are 0.5, 0.5, 0.5.</p>
     </div>
     <div class="stack">
       <img class="imgfig" src="assets/img/w9-inertia.png" alt="Best height against iteration for inertia weights 0.4, 0.7 and 0.9, mean of 200 runs on the mountain. w = 0.4 converges fast but finds the highest peak in 92 % of runs; w = 0.7 finds it in 97 % and converges; w = 0.9 finds it in 99 % but only 3 % have converged after 40 iterations.">
