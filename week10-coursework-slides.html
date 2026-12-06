@@ -258,7 +258,7 @@ Compare with week 7's simply supported beam: wL squared over 8 for the moment an
   <div class="cols" style="gap:28px;margin-top:18px;font-size:.64em">
     <div class="stack">
       <p><b>Neutral axis</b>: the area-weighted average height of the plates,</p>
-      <p class="formula">\(\bar y = \dfrac{\sum A_i\,y_i}{\sum A_i} = \dfrac{\tfrac{b_b t}{2} + \tfrac{h(h-2t)}{2} + b_t\left(h - \tfrac{t}{2}\right)}{b_b + h - 2t + b_t}\)</p>
+      <p style="margin-top:24px;"  class="formula">\(\bar y = \dfrac{\sum A_i\,y_i}{\sum A_i} = \dfrac{\tfrac{b_b t}{2} + \tfrac{h(h-2t)}{2} + b_t\left(h - \tfrac{t}{2}\right)}{b_b + h - 2t + b_t}\)</p>
       <p class="small">(the brief’s Eq. 4: the common factor \(t\) cancels)</p>
     </div>
     <div class="stack">
@@ -283,11 +283,9 @@ A good test for your function: for equal flanges, b_t = b_b, y-bar must come out
   <div class="cols" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px">
     <img class="imgfig" src="assets/img/cw-stress.png" alt="Left: the example asymmetric I-section to scale with the neutral axis below mid-height. Right: the bending stress varies linearly over the height, zero at the neutral axis, 116 MPa tension at the top and 101 MPa compression at the bottom, at a support.">
     <div class="stack" style="font-size:.65em">
-      <p>Bending stress varies <b>linearly</b> with the distance \(y - \bar y\) from the neutral axis:</p>
-      <p class="formula">\(\sigma(y) = \dfrac{M\,(y - \bar y)}{I}\)</p>
+      <p>Bending stress varies linearly with the distance from the neutral axis:</p>
       <p>It is largest at the <b>extreme fibre</b>, the outer surface farthest from the neutral axis:</p>
-      <p class="formula">\(\sigma_{\max} = \dfrac{M_{\max}\,c}{I}, \qquad c = \max\left(\bar y,\ h - \bar y\right)\)</p>
-      <p class="small">The brief writes this greatest distance as \(\bar y\) in Eq. 3. With unequal flanges, check both sides.</p>
+      <p style="margin-top:24px;" class="formula">\(\sigma_{\max} = \dfrac{M_{\max}\,c}{I}, \qquad c = \max\left(\bar y,\ h - \bar y\right)\)</p>
       <p class="callout" style="font-size:1em">Requirement: \(\sigma_{\max} \le \sigma_{\text{allow}} = 165\) MPa</p>
     </div>
   </div>
@@ -307,15 +305,14 @@ The requirement is 165 MPa, the same allowable stress as weeks 7 and 8.
     <div class="stack">
       <h3 style="font-size:1.25em;margin:0">Shear: strength of the web</h3>
       <p>The shear force is carried almost entirely by the <b>web</b>, so the brief takes the average stress over the web area:</p>
-      <p class="formula">\(\tau_{\max} = \dfrac{V_{\max}}{t\,(h - 2t)}, \qquad V_{\max} = \dfrac{(w_L + w_D)\,L}{2}\)</p>
+      <p style="margin-top:24px;" class="formula">\(\tau_{\max} = \dfrac{V_{\max}}{t\,(h - 2t)}, \qquad V_{\max} = \dfrac{(w_L + w_D)\,L}{2}\)</p>
       <p>A thin web or a shallow beam fails in shear.</p>
       <p class="callout" style="font-size:1em">Requirement: \(\tau_{\max} \le \tau_{\text{allow}} = 100\) MPa</p>
     </div>
     <div class="stack">
       <h3 style="font-size:1.25em;margin:0">Deflection: stiffness</h3>
       <p>Strong enough is not enough: a footbridge that sags visibly is not acceptable. The mid-span deflection:</p>
-      <p class="formula">\(\delta_{\max} = \dfrac{(w_L + w_D)\,L^4}{384\,E\,I}, \qquad E = 200\ \text{GPa}\)</p>
-      <p>It depends on \(I\) only, not on \(\bar y\): a <b>stiffness</b> check rather than a strength check.</p>
+      <p style="margin-top:24px;" class="formula">\(\delta_{\max} = \dfrac{(w_L + w_D)\,L^4}{384\,E\,I}, \qquad E = 200\ \text{GPa}\)</p>
       <p class="callout" style="font-size:1em">Requirement: \(\delta_{\max} \le \delta_{\text{allow}} = 33.3\) mm \(= L/360\)</p>
     </div>
   </div>
