@@ -146,8 +146,6 @@ If this sounds familiar, it should: in weeks 7 and 8 we designed a rectangular, 
 <section>
   <h2><span class="num">1.2</span>The cross-section: four design variables</h2>
   <p class="terms"><span>asymmetric I-section</span><span>flange</span><span>web</span><span>neutral axis</span></p>
-  <p class="callout" style="font-size:0.7em">Beam length is constant; so, minimising mass means minimising the cross-section area.</p>
-
   <div class="cols" style="grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px">
     <svg class="dg" viewBox="0 0 440 420" role="img" aria-label="An asymmetric I-section: a top flange of width b_t, a web, and a wider bottom flange of width b_b, all of thickness t; overall height h; the neutral axis at height y-bar above the bottom.">
       <rect x="150" y="40" width="160" height="20" fill="#cfe0f1" stroke="var(--ink)" stroke-width="1.5"/>
@@ -173,9 +171,9 @@ If this sounds familiar, it should: in weeks 7 and 8 we designed a rectangular, 
           <tr><td>\(t\)</td><td>thickness of all three plates</td></tr>
         </tbody>
       </table>
+      <p class="callout" style="font-size:0.7em; margin-top: 24px;">Beam length is constant; so, minimising mass means minimising the cross-section area.</p>
       <p style="margin-top: 24px;">Cross-section area: three rectangles,</p>
       <p class="formula">\(A = b_t\,t + b_b\,t + (h - 2t)\,t\)</p>
-      <p>The <b>neutral axis</b> passes through the centroid of the section, at height \(\bar y\) above the bottom. With unequal flanges it is <b>not</b> at mid-height.</p>
     </div>
   </div>
   <aside class="notes">
@@ -199,13 +197,13 @@ A practical tip: work in SI units throughout, metres, newtons and pascals. The d
   <p class="terms"><span>dead load</span><span>live load</span><span>uniformly distributed load</span><span>design value</span></p>
   <div class="cols" style="grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:24px">
     <div class="stack" style="font-size:.65em">
-      <p>Both loads are <b>uniformly distributed</b> along the span, in N per metre.</p>
-      <p><b>Dead load</b> \(w_D\): the beam’s <b>own weight</b>, fixed once the design is fixed:</p>
+      <p>Both loads are <b>uniformly distributed</b> along the span.</p>
+      <p><b>Dead load</b> \(w_D\): the beam’s own weight, changes with the design:</p>
       <p class="formula">\(w_D = A\,\rho\,g, \qquad \rho = 7850\ \text{kg/m}^3,\ g = 9.81\ \text{m/s}^2\)</p>
-      <p>It <b>changes with every design</b>: a heavier beam must also carry more of itself.</p>
-      <p><b>Live load</b> \(w_L\): the pedestrians, <b>variable</b> and <b>uncertain</b>, modelled as a normal distribution:</p>
+      <p>It changes with every design: a heavier beam must also carry more of itself.</p>
+      <p><b>Live load</b> \(w_L\): the pedestrians, variable and uncertain, modelled as a normal distribution:</p>
       <p class="formula">\(w_L \sim \mathcal{N}(\mu, s^2), \qquad \mu = 41\,202\ \text{N/m},\ s = 5\,248\ \text{N/m}\)</p>
-      <p class="callout" style="font-size:1em"><b>95 % confidence</b>: design for a live load that is exceeded only 5 % of the time, \(w_L = \mu + 1.645\,s \approx 49\,835\) N/m.</p>
+      <p class="callout" style="font-size:1em; margin-top: 24px;"><b>95 % confidence</b>: design for a live load that is exceeded only 5 % of the time, \(w_L = \mu + 1.645\,s \approx 49\,835\) N/m.</p>
     </div>
     <img class="imgfig" src="assets/img/cw-liveload.png" alt="Normal distribution of the live load with mean 41.2 kN/m; the area to the left of the design value 49.8 kN/m, 95 per cent, is shaded, and the 5 per cent tail to the right is shaded red.">
   </div>
@@ -234,7 +232,6 @@ The total load on the beam is the sum: w = w_D + w_L.
           <tr><td>deflection</td><td>\(\delta_{\max} = \dfrac{wL^4}{384\,EI}\)</td><td>mid-span</td></tr>
         </tbody>
       </table>
-      <p>Fixing the ends makes the beam much stiffer than a simply supported one (\(wL^2/8\), \(5wL^4/384EI\) in week 7). The price: the largest moment is now <b>at the supports</b>, where the top of the beam is in tension (<b>hogging</b>).</p>
     </div>
   </div>
   <aside class="notes">
@@ -248,7 +245,7 @@ Compare with week 7's simply supported beam: wL squared over 8 for the moment an
 
 <!-- ============================================================ 8 -->
 <section>
-  <h2><span class="num">2.3</span>Section properties: neutral axis and second moment of area</h2>
+  <h2><span class="num">2.3</span>Section properties: \(\bar y\) and \( I \)</h2>
   <p class="terms"><span>centroid</span><span>second moment of area</span><span>parallel axis theorem</span></p>
   <table class="t compact" style="font-size:.6em">
     <thead><tr><th>Plate</th><th>Area \(A_i\)</th><th>Own centroid \(y_i\) (from the bottom)</th><th>Distance to the neutral axis \(d_i\)</th><th>Own \(I_i\)</th></tr></thead>
