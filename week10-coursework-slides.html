@@ -131,7 +131,6 @@ The computer vision task, Task 4, is for later in the year; we will not cover it
         <li style="margin-bottom: 12px;"><b>Requirements</b>: bending stress, shear stress and deflection within limits, with 95 % confidence.</li>
         <li style="margin-bottom: 12px;"><b>Method</b>: your own genetic algorithm or modified version of pyGAD to work on discrete space.</li>
       </ul>
-      <p class="callout" style="font-size:1em">Weeks 7 and 8 designed a rectangular, simply supported beam. The coursework is the same idea, with a real section, a random load and your own GA.</p>
     </div>
   </div>
   <aside class="notes">
@@ -147,6 +146,8 @@ If this sounds familiar, it should: in weeks 7 and 8 we designed a rectangular, 
 <section>
   <h2><span class="num">1.2</span>The cross-section: four design variables</h2>
   <p class="terms"><span>asymmetric I-section</span><span>flange</span><span>web</span><span>neutral axis</span></p>
+  <p class="callout" style="font-size:1em">Since the beam length is constant (the total span) minimising mass means minimising the cross-section area.</p>
+
   <div class="cols" style="grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px">
     <svg class="dg" viewBox="0 0 440 420" role="img" aria-label="An asymmetric I-section: a top flange of width b_t, a web, and a wider bottom flange of width b_b, all of thickness t; overall height h; the neutral axis at height y-bar above the bottom.">
       <rect x="150" y="40" width="160" height="20" fill="#cfe0f1" stroke="var(--ink)" stroke-width="1.5"/>
@@ -172,10 +173,9 @@ If this sounds familiar, it should: in weeks 7 and 8 we designed a rectangular, 
           <tr><td>\(t\)</td><td>thickness of all three plates</td></tr>
         </tbody>
       </table>
-      <p>Cross-section area: three rectangles,</p>
+      <p style="margin-top: 24px;">Cross-section area: three rectangles,</p>
       <p class="formula">\(A = b_t\,t + b_b\,t + (h - 2t)\,t\)</p>
       <p>The <b>neutral axis</b> passes through the centroid of the section, at height \(\bar y\) above the bottom. With unequal flanges it is <b>not</b> at mid-height.</p>
-      <p class="small">Work in SI units (m, N, Pa) throughout: then \(\sigma\) comes out in Pa and \(\delta\) in m.</p>
     </div>
   </div>
   <aside class="notes">
