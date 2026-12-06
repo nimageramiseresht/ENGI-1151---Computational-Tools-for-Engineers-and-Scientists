@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coursework brief slides: an optimal steel beam | ENGI 1151</title>
+<meta name="description" content="ENGI 1151 summative assessment 2026-27: the beam design problem (dead and live loads, bending and shear stress, deflection of a fixed-fixed asymmetric I-beam), the minimisation problem solved with a genetic algorithm, and how to break the coursework into manageable pieces.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚙️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.2.1/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.2.1/dist/theme/white.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="assets/slides.css">
+<style>
+  /* coursework brief: shared layouts, plus the section explorer */
+    .dg text.halo { paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; }
+    .vu-key { font-size: 13.5px; line-height: 1.35; border-top: 1px solid var(--grid); padding-top: 6px; }
+    .vu-key p { margin: 0 0 4px; }
+  .formula { font-family: var(--serif); font-size: .8em; text-align: center; margin: 4px 0 8px !important; }
+  .reveal .katex { font-size: 1.05em; }
+  .wbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 8px; }
+  .wbar .wbtn.run { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .wstat { font: 17px/1.5 var(--mono); color: var(--ink); }
+  .wstat b { color: var(--accent); }
+  .wstat .muted { color: var(--muted); }
+  .wstat .bad { color: var(--bad); font-weight: 700; }
+  .wstat .good { color: var(--good); font-weight: 700; }
+  .ctl.sm { font-size: 17px; margin: 0 0 4px; gap: 14px; }
+  .ctl.sm input[type="range"] { width: 210px; }
+  .ctl.sm b { min-width: 3.4em; display: inline-block; }
+  .reveal table.t.compact { font-size: .58em; }
+  .reveal table.t.compact td, .reveal table.t.compact th { padding: .26em .45em; }
+  .reveal table.t.cmp { font-size: .62em; }
+  .reveal table.t.cmp td:first-child { font-weight: 600; }
+  table.iters { border-collapse: collapse; font: 15px/1.3 var(--mono); width: 100%; }
+  table.iters th, table.iters td { border: none; border-bottom: 1px solid var(--grid); padding: 2px 8px; text-align: right; }
+  table.iters th { color: var(--muted); font-weight: 500; border-bottom: 2px solid var(--ink); }
+  table.iters tr.new td { background: var(--accent-soft); }
+  .cards4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .cards4 .card { border: 1.5px solid var(--grid); border-radius: 6px; padding: 10px 12px; font-size: .58em; }
+  .cards4 .card h3 { font-size: 1.15em; margin: 0 0 .25em; color: var(--accent); }
+  .cards4 .card svg { display: block; width: 100%; height: auto; margin: 0 0 6px; }
+  .cards4 .card p { margin: .2em 0; }
+  .dg .area { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+  .dg .line-bad { stroke: var(--bad); stroke-width: 2.4; fill: none; }
+  .dg .line-good { stroke: var(--good); stroke-width: 2.4; fill: none; }
+  .dg .line-blue { stroke: #1D5FA3; stroke-width: 2.4; fill: none; }
+  .dg .line-acc { stroke-width: 2.6; }
+  .dg .fill-bad { fill: var(--bad); }
+  .dg .fill-good { fill: var(--good); }
+  .dg .blue { fill: #1D5FA3; }
+  .dg .grid { stroke: var(--grid); stroke-width: 1; }
+  .dg .wake { fill: #E4EEF8; stroke: #1D5FA3; stroke-width: 1.2; stroke-dasharray: 5 4; }
+  .imgfig { display: block; width: 100%; height: auto; border: 1px solid var(--grid); border-radius: 4px; }
+  .task ol li { margin: .12em 0; }
+  .co-gene { transform-box: view-box; }
+  .reveal .cards4 .card p { font-size: .95em; }
+  .bx-read { font: 15.5px/1.45 var(--mono); }
+  .bx-read table { border-collapse: collapse; width: 100%; }
+  .bx-read td { padding: 1px 6px; border-bottom: 1px solid var(--grid); }
+  .bx-read td.v { text-align: right; white-space: nowrap; }
+  .bx-read tr.chk td { font-weight: 600; }
+  .bx-bar { height: 8px; background: var(--grid); border-radius: 4px; overflow: hidden; width: 110px; display: inline-block; vertical-align: middle; }
+  .bx-bar i { display: block; height: 100%; background: var(--good); }
+  .bx-bar.over i { background: var(--bad); }
+  .ok { color: var(--good); font-weight: 700; } .no { color: var(--bad); font-weight: 700; }
+  .reveal ol.tight li, .reveal ul.tight li { margin: .1em 0; }
+  .gene { font: 600 20px var(--mono); }
+  .reveal .stack .formula { font-size: 1.12em; }
+  .reveal .panel .formula { font-size: 1.1em; }
+</style>
+</head>
+<body data-py-packages="numpy,scipy">
+<div class="reveal"><div class="slides">
+
+<!-- ============================================================ 1 -->
+<section class="title-slide" style="display:flex;flex-direction:column;justify-content:center">
+  <p class="course">ENGI 1151 · Computational Tools for Engineers and Scientists · Summative assessment 2026-27</p>
+  <h1>The coursework: designing the lightest steel beam</h1>
+  <p class="byline">Dr Nima Gerami Seresht · Department of Engineering · Durham University</p>
+  <p class="small">Read this together with the assessment brief on Learn Ultra; where the two differ, the brief is the reference.</p>
+  <aside class="notes">
+This session introduces the summative coursework. The brief is on Learn Ultra; these slides illustrate the problem and help you plan the work, but the brief remains the reference.
+The plan: first the problem in one picture; then the beam design basics you need, the loads, the bending and shear stresses and the deflection; then the minimisation problem you have to solve with a genetic algorithm; and finally how to break the coursework into manageable pieces, and which parts of the module you need for each.
+The computer vision task, Task 4, is for later in the year; we will not cover it today.
+  </aside>
+</section>
+
+<!-- ============================================================ 2 -->
+<section class="divider" data-background-color="#68246D">
+  <p class="dnum">1</p>
+  <h1>The problem</h1>
+  <aside class="notes">What you are asked to design, and what counts as a good design.</aside>
+</section>
+
+<!-- ============================================================ 3 -->
+<section>
+  <h2><span class="num">1.1</span>The design task in one slide</h2>
+  <p class="terms"><span>beam</span><span>fixed-fixed</span><span>design variables</span><span>minimise mass</span></p>
+  <div class="cols" style="grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px">
+    <svg class="dg" viewBox="0 0 600 330" role="img" aria-label="A footbridge beam 12 m long, fixed into walls at both ends, carrying pedestrians and its own weight as uniformly distributed loads.">
+      <rect x="20" y="120" width="40" height="160" fill="#d9d4dc" stroke="var(--ink)"/>
+      <rect x="540" y="120" width="40" height="160" fill="#d9d4dc" stroke="var(--ink)"/>
+      <g stroke="var(--ink)" stroke-width="1" opacity=".55">
+        <path d="M20 140 l40 -20 M20 170 l40 -20 M20 200 l40 -20 M20 230 l40 -20 M20 260 l40 -20 M20 280 l40 -20"/>
+        <path d="M540 140 l40 -20 M540 170 l40 -20 M540 200 l40 -20 M540 230 l40 -20 M540 260 l40 -20 M540 280 l40 -20"/>
+      </g>
+      <rect x="60" y="150" width="480" height="22" fill="#68246D" stroke="var(--ink)"/>
+      <!-- pedestrians -->
+      <g stroke="var(--ink)" stroke-width="2.2" fill="none" stroke-linecap="round">
+        <g transform="translate(120 102)"><circle cx="0" cy="0" r="6"/><path d="M0 6 V30 M0 30 L-7 46 M0 30 L7 46 M-9 14 L9 20"/></g>
+        <g transform="translate(205 102)"><circle cx="0" cy="0" r="6"/><path d="M0 6 V30 M0 30 L-6 46 M0 30 L8 46 M-9 18 L9 14"/></g>
+        <g transform="translate(232 102)"><circle cx="0" cy="0" r="6"/><path d="M0 6 V30 M0 30 L-7 46 M0 30 L6 46 M-8 16 L8 18"/></g>
+        <g transform="translate(330 102)"><circle cx="0" cy="0" r="6"/><path d="M0 6 V30 M0 30 L-8 46 M0 30 L7 46 M-9 15 L9 19"/></g>
+        <g transform="translate(415 102)"><circle cx="0" cy="0" r="6"/><path d="M0 6 V30 M0 30 L-6 46 M0 30 L7 46 M-9 19 L9 15"/></g>
+        <g transform="translate(470 102)"><circle cx="0" cy="0" r="6"/><path d="M0 6 V30 M0 30 L-7 46 M0 30 L6 46 M-8 17 L8 17"/></g>
+      </g>
+      <text x="300" y="40" text-anchor="middle" font-size="16" fill="#1D5FA3" font-weight="700">live load wL: pedestrians (random)</text>
+      <text x="300" y="205" text-anchor="middle" font-size="16" fill="#68246D" font-weight="700">dead load wD: the beam’s own weight</text>
+      <path d="M60 240 H540" stroke="var(--muted)" stroke-width="1.2"/><path d="M60 234 v12 M540 234 v12" stroke="var(--muted)"/>
+      <text x="300" y="262" text-anchor="middle" font-size="16" class="muted">span L = 12 m</text>
+      <text x="40" y="305" text-anchor="middle" font-size="14" class="muted">fixed</text><text x="560" y="305" text-anchor="middle" font-size="14" class="muted">fixed</text>
+    </svg>
+    <div class="stack" style="font-size:.65em">
+      <p>A <b>steel footbridge beam</b>, 12 m long, <b>fixed at both ends</b>, made by welding three steel plates into an <b>asymmetric I-section</b>.</p>
+      <ul class="tight">
+        <li><b>Design variables</b>: four plate dimensions \(b_t, b_b, h, t\), each chosen from a list of <b>100 discrete values</b>.</li>
+        <li><b>Objective</b>: the <b>lightest</b> beam (minimum mass).</li>
+        <li><b>Requirements</b>: bending stress, shear stress and deflection within limits, with <b>95 % confidence</b>.</li>
+        <li><b>Method</b>: your own <b>genetic algorithm</b>.</li>
+      </ul>
+      <p class="callout" style="font-size:1em">Weeks 7 and 8 designed a rectangular, simply supported beam. The coursework is the same idea, with a real section, a random load and your own GA.</p>
+    </div>
+  </div>
+  <aside class="notes">
+The problem in one picture. A steel beam carries a footbridge over a 12 m span. It is fixed at both ends, built into the supports so that they resist rotation as well as movement. The beam is not a catalogue section: it is welded from three steel plates, a top flange, a web and a bottom flange, and the two flanges can have different widths, so the section is an asymmetric I.
+You choose four dimensions: the two flange widths, the overall height and the plate thickness. Each comes from a list of 100 allowed values in the CSV file of the brief, so the variables are discrete.
+The objective is the lightest beam, the minimum mass, because steel costs money and carbon. The beam must still be strong enough, so that the bending and shear stresses stay below their allowable values, and stiff enough, so that it does not sag too much. These three requirements must hold with 95 % confidence, because the pedestrian load is random.
+You will search the designs with a genetic algorithm that you write yourself.
+If this sounds familiar, it should: in weeks 7 and 8 we designed a rectangular, simply supported beam with a gradient method and with PyGAD. The coursework is the same idea with a realistic section, a random load, and your own GA.
+  </aside>
+</section>
+
+<!-- ============================================================ 4 -->
+<section>
+  <h2><span class="num">1.2</span>The cross-section: four design variables</h2>
+  <p class="terms"><span>asymmetric I-section</span><span>flange</span><span>web</span><span>neutral axis</span></p>
+  <div class="cols" style="grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px">
+    <svg class="dg" viewBox="0 0 440 420" role="img" aria-label="An asymmetric I-section: a top flange of width b_t, a web, and a wider bottom flange of width b_b, all of thickness t; overall height h; the neutral axis at height y-bar above the bottom.">
+      <rect x="150" y="40" width="160" height="20" fill="#cfe0f1" stroke="var(--ink)" stroke-width="1.5"/>
+      <rect x="220" y="60" width="20" height="300" fill="#cfe0f1" stroke="var(--ink)" stroke-width="1.5"/>
+      <rect x="110" y="360" width="240" height="20" fill="#cfe0f1" stroke="var(--ink)" stroke-width="1.5"/>
+      <path d="M150 28 H310 M150 22 v12 M310 22 v12" stroke="var(--muted)"/><text x="230" y="18" text-anchor="middle" font-size="18" font-style="italic">b<tspan font-size="13" dy="4">t</tspan></text>
+      <path d="M110 398 H350 M110 392 v12 M350 392 v12" stroke="var(--muted)"/><text x="230" y="416" text-anchor="middle" font-size="18" font-style="italic">b<tspan font-size="13" dy="4">b</tspan></text>
+      <path d="M60 40 V380 M54 40 h12 M54 380 h12" stroke="var(--muted)"/><text x="48" y="215" text-anchor="end" font-size="18" font-style="italic">h</text>
+      <path d="M320 40 h20 M320 60 h20" stroke="var(--muted)"/><text x="346" y="56" font-size="16" font-style="italic">t</text>
+      <path d="M200 210 h18 M262 210 h-18" stroke="var(--muted)" marker-end="none"/><text x="268" y="214" font-size="16" font-style="italic">t</text>
+      <path d="M60 248 H400" stroke="#68246D" stroke-width="1.8" stroke-dasharray="7 5"/><text x="402" y="244" font-size="14" fill="#68246D" text-anchor="end">neutral axis</text>
+      <path d="M390 252 V380 M384 380 h12" stroke="#68246D"/><text x="398" y="322" font-size="18" font-style="italic" fill="#68246D">ȳ</text>
+      <text x="320" y="296" font-size="14" class="muted">web</text><text x="355" y="52" font-size="14" class="muted" text-anchor="start"> </text>
+      <text x="318" y="78" font-size="14" class="muted">top flange</text><text x="250" y="352" font-size="14" class="muted">bottom flange</text>
+    </svg>
+    <div class="stack" style="font-size:.65em">
+      <table class="t compact" style="font-size:1em">
+        <thead><tr><th>Variable</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td>\(b_t\)</td><td>width of the top flange</td></tr>
+          <tr><td>\(b_b\)</td><td>width of the bottom flange</td></tr>
+          <tr><td>\(h\)</td><td>overall height of the beam</td></tr>
+          <tr><td>\(t\)</td><td>thickness of all three plates</td></tr>
+        </tbody>
+      </table>
+      <p>Cross-section area: three rectangles,</p>
+      <p class="formula">\(A = b_t\,t + b_b\,t + (h - 2t)\,t\)</p>
+      <p>The <b>neutral axis</b> passes through the centroid of the section, at height \(\bar y\) above the bottom. With unequal flanges it is <b>not</b> at mid-height.</p>
+      <p class="small">Work in SI units (m, N, Pa) throughout: then \(\sigma\) comes out in Pa and \(\delta\) in m.</p>
+    </div>
+  </div>
+  <aside class="notes">
+The cross-section. Three plates of the same thickness t: a top flange of width b_t, a bottom flange of width b_b, and a web between them. The overall height h includes both flanges, so the web is h minus 2t tall. Those four numbers are your design variables.
+The area is simply the sum of the three rectangles: b_t t plus b_b t plus (h minus 2t) times t. The area gives the mass, and so the objective, and also the self-weight of the beam.
+The neutral axis is the line through the centroid of the section, where the bending stress is zero. Because the flanges can have different widths, it is not at mid-height: it moves towards the larger flange. Its height above the bottom is y-bar.
+A practical tip: work in SI units throughout, metres, newtons and pascals. The dimensions in the CSV file may be given in millimetres; convert them once, at the start. Most wrong answers in this kind of coursework are unit errors.
+  </aside>
+</section>
+
+<!-- ============================================================ 5 -->
+<section class="divider" data-background-color="#68246D">
+  <p class="dnum">2</p>
+  <h1>Beam design basics</h1>
+  <aside class="notes">The structural engineering you need: loads, internal forces, the section properties, and the three checks.</aside>
+</section>
+
+<!-- ============================================================ 6 -->
+<section>
+  <h2><span class="num">2.1</span>Dead and live loads</h2>
+  <p class="terms"><span>dead load</span><span>live load</span><span>uniformly distributed load</span><span>design value</span></p>
+  <div class="cols" style="grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:24px">
+    <div class="stack" style="font-size:.65em">
+      <p>Both loads are <b>uniformly distributed</b> along the span, in N per metre.</p>
+      <p><b>Dead load</b> \(w_D\): the beam’s <b>own weight</b>, fixed once the design is fixed:</p>
+      <p class="formula">\(w_D = A\,\rho\,g, \qquad \rho = 7850\ \text{kg/m}^3,\ g = 9.81\ \text{m/s}^2\)</p>
+      <p>It <b>changes with every design</b>: a heavier beam must also carry more of itself.</p>
+      <p><b>Live load</b> \(w_L\): the pedestrians, <b>variable</b> and <b>uncertain</b>, modelled as a normal distribution:</p>
+      <p class="formula">\(w_L \sim \mathcal{N}(\mu, s^2), \qquad \mu = 41\,202\ \text{N/m},\ s = 5\,248\ \text{N/m}\)</p>
+      <p class="callout" style="font-size:1em"><b>95 % confidence</b>: design for a live load that is exceeded only 5 % of the time, \(w_L = \mu + 1.645\,s \approx 49\,835\) N/m.</p>
+    </div>
+    <img class="imgfig" src="assets/img/cw-liveload.png" alt="Normal distribution of the live load with mean 41.2 kN/m; the area to the left of the design value 49.8 kN/m, 95 per cent, is shaded, and the 5 per cent tail to the right is shaded red.">
+  </div>
+  <aside class="notes">
+Two loads act on the beam, both spread uniformly along the span and measured in newtons per metre.
+The dead load is the permanent load: here, the beam's own weight. Area times density times g. For steel, 7850 kilograms per cubic metre. Note that it depends on the design: every time your GA proposes a new section, its self-weight changes. A heavier beam has to carry more of itself, which is why the mass appears both in the objective and, through the dead load, in the constraints.
+The live load is the variable load from the people on the bridge. It is uncertain, so the brief models it as a normal distribution, mean 41,202 N/m, standard deviation 5,248 N/m.
+How do we design for a random load? We require the design to be safe with 95 % confidence: we design for a value that is exceeded only 5 % of the time. For a normal distribution and a one-sided limit, that is the mean plus 1.645 standard deviations, about 49,835 N/m: the red line. The 1.645 is the 95th percentile of the standard normal distribution; we will compute it in a moment, and in the next session we will reach the same answer by Monte Carlo simulation.
+The total load on the beam is the sum: w = w_D + w_L.
+  </aside>
+</section>
+
+<!-- ============================================================ 7 -->
+<section>
+  <h2><span class="num">2.2</span>A fixed-fixed beam under a uniform load</h2>
+  <p class="terms"><span>shear force</span><span>bending moment</span><span>deflection</span><span>supports</span></p>
+  <div class="cols" style="grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:22px">
+    <img class="imgfig" src="assets/img/cw-beam.png" alt="Four stacked diagrams of a 12 m beam fixed at both ends under a uniform load: the shear force falls linearly from plus wL/2 to minus wL/2; the bending moment is minus wL squared over 12 at both supports and plus wL squared over 24 at mid-span; the deflection is largest at mid-span." style="max-height:520px;width:auto;max-width:100%">
+    <div class="stack" style="font-size:.65em">
+      <p>With \(w = w_D + w_L\), the three quantities we check:</p>
+      <table class="t compact" style="font-size:1em">
+        <thead><tr><th>Quantity</th><th>Largest value</th><th>Where</th></tr></thead>
+        <tbody>
+          <tr><td>shear force</td><td>\(V_{\max} = \dfrac{wL}{2}\)</td><td>supports</td></tr>
+          <tr><td>bending moment</td><td>\(M_{\max} = \dfrac{wL^2}{12}\)</td><td>supports</td></tr>
+          <tr><td>deflection</td><td>\(\delta_{\max} = \dfrac{wL^4}{384\,EI}\)</td><td>mid-span</td></tr>
+        </tbody>
+      </table>
+      <p>Fixing the ends makes the beam much stiffer than a simply supported one (\(wL^2/8\), \(5wL^4/384EI\) in week 7). The price: the largest moment is now <b>at the supports</b>, where the top of the beam is in tension (<b>hogging</b>).</p>
+    </div>
+  </div>
+  <aside class="notes">
+How does the load flow through the beam? At any cut, the beam carries an internal shear force V and an internal bending moment M.
+The shear force varies linearly: plus wL over 2 at the left support, zero at mid-span, minus wL over 2 at the right. Its largest magnitude is at the supports.
+The bending moment of a beam fixed at both ends: minus wL squared over 12 at both supports, plus wL squared over 24 at mid-span. The negative moment at the supports is called hogging: the beam bends like a hill there, with the top fibres in tension. The positive moment at mid-span is sagging. The largest magnitude is at the supports, wL squared over 12.
+The deflection is largest at mid-span: wL to the fourth over 384 E I. E is Young's modulus of steel, 200 GPa; I is the second moment of area of the section, next slide.
+Compare with week 7's simply supported beam: wL squared over 8 for the moment and 5 wL to the fourth over 384 EI for the deflection. Fixing the ends reduces the largest moment by a third and the deflection by a factor of five. These three formulas come straight from the brief; you do not need to derive them.
+  </aside>
+</section>
+
+<!-- ============================================================ 8 -->
+<section>
+  <h2><span class="num">2.3</span>Section properties: neutral axis and second moment of area</h2>
+  <p class="terms"><span>centroid</span><span>second moment of area</span><span>parallel axis theorem</span></p>
+  <table class="t compact" style="font-size:.6em">
+    <thead><tr><th>Plate</th><th>Area \(A_i\)</th><th>Own centroid \(y_i\) (from the bottom)</th><th>Distance to the neutral axis \(d_i\)</th><th>Own \(I_i\)</th></tr></thead>
+    <tbody>
+      <tr><td>bottom flange</td><td>\(b_b\,t\)</td><td>\(t/2\)</td><td>\(d_b = \bar y - t/2\)</td><td>\(b_b t^3/12\)</td></tr>
+      <tr><td>web</td><td>\(t\,(h - 2t)\)</td><td>\(h/2\)</td><td>\(d_w = h/2 - \bar y\)</td><td>\(t (h-2t)^3/12\)</td></tr>
+      <tr><td>top flange</td><td>\(b_t\,t\)</td><td>\(h - t/2\)</td><td>\(d_t = h - t/2 - \bar y\)</td><td>\(b_t t^3/12\)</td></tr>
+    </tbody>
+  </table>
+  <div class="cols" style="gap:28px;margin-top:18px;font-size:.64em">
+    <div class="stack">
+      <p><b>Neutral axis</b>: the area-weighted average height of the plates,</p>
+      <p class="formula">\(\bar y = \dfrac{\sum A_i\,y_i}{\sum A_i} = \dfrac{\tfrac{b_b t}{2} + \tfrac{h(h-2t)}{2} + b_t\left(h - \tfrac{t}{2}\right)}{b_b + h - 2t + b_t}\)</p>
+      <p class="small">(the brief’s Eq. 4: the common factor \(t\) cancels)</p>
+    </div>
+    <div class="stack">
+      <p><b>Second moment of area</b> about the neutral axis: each plate’s own \(I_i\), moved to the neutral axis with the <b>parallel axis theorem</b>,</p>
+      <p class="formula">\(I = \sum_i \left(I_i + A_i\,d_i^2\right)\)</p>
+      <p>Material far from the neutral axis counts with \(d^2\): that is why an I-beam puts its steel in the flanges.</p>
+    </div>
+  </div>
+  <aside class="notes">
+The two section properties that every check needs.
+First, the neutral axis. Treat the section as three rectangles. Each has an area and a centroid at a known height: the bottom flange at t over 2, the web at h over 2, the top flange at h minus t over 2. The neutral axis is at the area-weighted average of these heights: sum of A_i y_i over sum of A_i. Write it out and the common factor t cancels, which gives exactly Equation 4 of the brief.
+Second, the second moment of area, I, which measures how well the section resists bending. Each plate has its own I about its own centroid, b times thickness cubed over 12, but we need I about the neutral axis of the whole section. The parallel axis theorem adds the area times the distance squared: I_i plus A_i d_i squared. The distances d_t, d_w and d_b are in the last column; the brief uses them in Equation 5 without spelling them out, so this table is worth keeping.
+The d squared term is the key to beam design: steel far from the neutral axis is worth much more than steel near it. That is why the optimum will want tall beams with material in the flanges, and why the thin web is still needed: to carry the shear and hold the flanges apart.
+A good test for your function: for equal flanges, b_t = b_b, y-bar must come out at exactly h over 2.
+  </aside>
+</section>
+
+<!-- ============================================================ 9 -->
+<section>
+  <h2><span class="num">2.4</span>Bending stress</h2>
+  <p class="terms"><span>bending stress</span><span>extreme fibre</span><span>tension</span><span>compression</span></p>
+  <div class="cols" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px">
+    <img class="imgfig" src="assets/img/cw-stress.png" alt="Left: the example asymmetric I-section to scale with the neutral axis below mid-height. Right: the bending stress varies linearly over the height, zero at the neutral axis, 116 MPa tension at the top and 101 MPa compression at the bottom, at a support.">
+    <div class="stack" style="font-size:.65em">
+      <p>Bending stress varies <b>linearly</b> with the distance \(y - \bar y\) from the neutral axis:</p>
+      <p class="formula">\(\sigma(y) = \dfrac{M\,(y - \bar y)}{I}\)</p>
+      <p>It is largest at the <b>extreme fibre</b>, the outer surface farthest from the neutral axis:</p>
+      <p class="formula">\(\sigma_{\max} = \dfrac{M_{\max}\,c}{I}, \qquad c = \max\left(\bar y,\ h - \bar y\right)\)</p>
+      <p class="small">The brief writes this greatest distance as \(\bar y\) in Eq. 3. With unequal flanges, check both sides.</p>
+      <p class="callout" style="font-size:1em">Requirement: \(\sigma_{\max} \le \sigma_{\text{allow}} = 165\) MPa</p>
+    </div>
+  </div>
+  <aside class="notes">
+The first check: bending stress. When a beam bends, the fibres on one side of the neutral axis stretch and those on the other side shorten. The stress varies linearly with the distance from the neutral axis: zero on the axis, largest at the outer surfaces.
+At the supports of our fixed beam the moment is hogging, so the top is in tension and the bottom in compression. The picture shows the example section that we will use as a check: 116 MPa tension at the top, 101 MPa compression at the bottom.
+The largest stress is at the extreme fibre, the outer surface farthest from the neutral axis: sigma max equals M max times c over I. In this asymmetric section the neutral axis is below mid-height, so the top is farther away; in general, take the larger of y-bar and h minus y-bar. The brief calls this greatest distance y-bar in Equation 3, while Equation 4 gives y-bar measured from the bottom: make sure your code uses the greatest distance.
+The requirement is 165 MPa, the same allowable stress as weeks 7 and 8.
+  </aside>
+</section>
+
+<!-- ============================================================ 10 -->
+<section>
+  <h2><span class="num">2.5</span>Shear stress and deflection</h2>
+  <p class="terms"><span>shear stress</span><span>web</span><span>deflection</span><span>stiffness</span></p>
+  <div class="cols" style="gap:30px;font-size:.66em">
+    <div class="stack">
+      <h3 style="font-size:1.25em;margin:0">Shear: strength of the web</h3>
+      <p>The shear force is carried almost entirely by the <b>web</b>, so the brief takes the average stress over the web area:</p>
+      <p class="formula">\(\tau_{\max} = \dfrac{V_{\max}}{t\,(h - 2t)}, \qquad V_{\max} = \dfrac{(w_L + w_D)\,L}{2}\)</p>
+      <p>A thin web or a shallow beam fails in shear.</p>
+      <p class="callout" style="font-size:1em">Requirement: \(\tau_{\max} \le \tau_{\text{allow}} = 100\) MPa</p>
+    </div>
+    <div class="stack">
+      <h3 style="font-size:1.25em;margin:0">Deflection: stiffness</h3>
+      <p>Strong enough is not enough: a footbridge that sags visibly is not acceptable. The mid-span deflection:</p>
+      <p class="formula">\(\delta_{\max} = \dfrac{(w_L + w_D)\,L^4}{384\,E\,I}, \qquad E = 200\ \text{GPa}\)</p>
+      <p>It depends on \(I\) only, not on \(\bar y\): a <b>stiffness</b> check rather than a strength check.</p>
+      <p class="callout" style="font-size:1em">Requirement: \(\delta_{\max} \le \delta_{\text{allow}} = 33.3\) mm \(= L/360\)</p>
+    </div>
+  </div>
+  <aside class="notes">
+The other two checks.
+Shear. The shear force at the supports, wL over 2, is carried almost entirely by the web, the vertical plate. The brief uses the simplest estimate, the average shear stress over the web area, t times (h minus 2t). The allowable value is 100 MPa. Shear becomes critical for a thin web or a shallow beam.
+Deflection. A beam can be strong enough and still sag too much: people feel it, and finishes crack. The limit is 33.3 mm, which is the span over 360, a common serviceability limit, the same rule as in week 7. The deflection depends on E and I only: it is a stiffness check, not a strength check.
+Note the units: E is 200 GPa, that is 200 times 10 to the 9 pascals; with the load in N/m, the span in m and I in m to the fourth, the deflection comes out in metres. Multiply by 1000 before comparing with 33.3 mm.
+Three checks, then: bending stress, shear stress, deflection. Which of them governs the optimal design? That is one of the things your results should tell you.
+  </aside>
+</section>
+
+<!-- ============================================================ 11 -->
+<section>
+  <h2><span class="num">2.6</span>Explore a cross-section</h2>
+  <p class="terms"><span>design alternative</span><span>utilisation</span><span>feasible</span></p>
+  <div class="cols" style="grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:22px">
+    <svg class="dg" id="bx-svg" viewBox="0 0 420 470" role="img" aria-label="The cross-section drawn to scale for the chosen dimensions, with its neutral axis." style="max-height:500px"></svg>
+    <div class="stack">
+      <div class="ctl sm"><label>b<sub>t</sub> <input type="range" id="bx-bt" min="100" max="500" step="10" value="250"> <b id="bx-btv"></b></label></div>
+      <div class="ctl sm"><label>b<sub>b</sub> <input type="range" id="bx-bb" min="100" max="500" step="10" value="350"> <b id="bx-bbv"></b></label></div>
+      <div class="ctl sm"><label>h&nbsp; <input type="range" id="bx-h" min="300" max="1200" step="10" value="900"> <b id="bx-hv"></b></label></div>
+      <div class="ctl sm"><label>t&nbsp; <input type="range" id="bx-t" min="5" max="40" step="1" value="15"> <b id="bx-tv"></b></label></div>
+      <div class="bx-read" id="bx-out" aria-live="polite"></div>
+      <p class="small" style="margin-top:4px">Continuous sliders, for illustration only: your design must use the values in <code>beam_geometries.csv</code>. Live load at its 95 % design value.</p>
+    </div>
+  </div>
+  <aside class="notes">
+Here is everything so far in one widget. The sliders set the four dimensions in millimetres; the drawing is to scale, with the neutral axis dashed.
+On the right: the area and mass, the dead load, the neutral axis and I, and then the three checks, each with its utilisation, the ratio of the actual value to the allowable one. Green and below 100 % passes; red fails.
+Try it. Reduce the thickness: the mass drops, and so does I, so the bending stress rises. Make the bottom flange wider than the top: the neutral axis moves down, and the top fibre, now farther away, governs. Make the beam shallower: everything gets worse quickly, because I grows roughly with h squared for the flanges and h cubed for the web.
+The design problem is visible here: every change that saves mass makes at least one check worse. The lightest acceptable beam is the one that pushes against the limits.
+A reminder: the sliders are continuous and cover arbitrary ranges. In the coursework, every dimension must come from the list in the CSV file.
+  </aside>
+</section>
+
+<!-- ============================================================ 12 -->
+<section>
+  <h2><span class="num">2.7</span>Check your function: a worked example</h2>
+  <p class="terms"><span>verification</span><span>units</span><span>test case</span></p>
+  <div class="cols" style="grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:26px">
+    <table class="t compact" style="font-size:.56em">
+      <thead><tr><th>Step</th><th>Quantity</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td>input</td><td>\(b_t, b_b, h, t\)</td><td>0.250, 0.350, 0.900, 0.015 m</td></tr>
+        <tr><td>1</td><td>area \(A\), mass \(m = \rho A L\)</td><td>0.02205 m², 2077.1 kg</td></tr>
+        <tr><td>2</td><td>dead load \(w_D\); total \(w = w_D + w_L\)</td><td>1698.0 N/m; 51 533 N/m</td></tr>
+        <tr><td>3</td><td>neutral axis \(\bar y\); \(c = \max(\bar y, h - \bar y)\)</td><td>0.4199 m; 0.4801 m</td></tr>
+        <tr><td>4</td><td>second moment of area \(I\)</td><td>2.5656 × 10⁻³ m⁴</td></tr>
+        <tr><td>5</td><td>\(M_{\max}\); \(V_{\max}\)</td><td>618 396 N m; 309 198 N</td></tr>
+        <tr class="hi"><td>6</td><td>\(\sigma_{\max}\) (≤ 165 MPa)</td><td>115.7 MPa ✓</td></tr>
+        <tr class="hi"><td>7</td><td>\(\tau_{\max}\) (≤ 100 MPa)</td><td>23.7 MPa ✓</td></tr>
+        <tr class="hi"><td>8</td><td>\(\delta_{\max}\) (≤ 33.3 mm)</td><td>5.42 mm ✓</td></tr>
+      </tbody>
+    </table>
+    <div class="stack" style="font-size:.65em">
+      <p>An arbitrary design (not from the CSV file), with the live load at its design value \(w_L = 49\,835\) N/m.</p>
+      <p>Your beam function should reproduce these numbers. Further checks:</p>
+      <ul class="tight">
+        <li>equal flanges: \(\bar y = h/2\) exactly;</li>
+        <li>a thicker plate: more mass, larger \(I\), lower stresses;</li>
+        <li>units: stresses in Pa → divide by 10⁶ for MPa; deflection in m → × 1000 for mm.</li>
+      </ul>
+      <p class="callout" style="font-size:1em">Test the beam function on its own <b>before</b> you connect it to the GA.</p>
+    </div>
+  </div>
+  <aside class="notes">
+A worked example for checking your beam function: an arbitrary design, b_t 250 mm, b_b 350 mm, h 900 mm, t 15 mm. It is not taken from the CSV file, and it is not the optimum: it is far heavier than it needs to be. It is the default of the widget on the previous slide.
+Step by step: the area 0.022 square metres and the mass, about 2.1 tonnes. The dead load, about 1.7 kN/m, small compared with the design live load of 49.8 kN/m, but not negligible. The neutral axis 420 mm above the bottom, so the top fibre, 480 mm away, is the extreme fibre. I, the moment and the shear force. And the three checks: 116 MPa against 165, 24 MPa against 100, 5.4 mm against 33.3. All pass, with plenty of margin, so a lighter beam must exist.
+When your function reproduces these numbers, and passes the simple checks on the right, then and only then connect it to the GA. Debugging a GA whose fitness function is wrong is very hard; debugging a beam function on one test case is easy.
+  </aside>
+</section>
+
+<!-- ============================================================ 13 -->
+<section class="divider" data-background-color="#68246D">
+  <p class="dnum">3</p>
+  <h1>The optimisation problem</h1>
+  <aside class="notes">From the engineering to the mathematics: the minimisation problem, how a design becomes a chromosome, and what 95 % confidence means in practice.</aside>
+</section>
+
+<!-- ============================================================ 14 -->
+<section>
+  <h2><span class="num">3.1</span>The minimisation problem</h2>
+  <p class="terms"><span>objective function</span><span>constraints</span><span>discrete variables</span><span>decision space</span></p>
+  <div class="cols" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:30px">
+    <div class="stack">
+      <div class="panel" style="font-size:.66em">
+        <p class="formula" style="font-size:1.1em;text-align:left;margin:0 !important">\(\displaystyle \min_{\mathbf{x}}\ \ m(\mathbf{x}) = \rho\,A(\mathbf{x})\,L\)</p>
+        <p class="formula" style="font-size:1.1em;text-align:left;margin:10px 0 0 !important">\(\text{subject to}\ \ \sigma_{\max}(\mathbf{x}) \le 165\ \text{MPa}\)</p>
+        <p class="formula" style="font-size:1.1em;text-align:left;margin:4px 0 0 92px !important">\(\tau_{\max}(\mathbf{x}) \le 100\ \text{MPa}\)</p>
+        <p class="formula" style="font-size:1.1em;text-align:left;margin:4px 0 0 92px !important">\(\delta_{\max}(\mathbf{x}) \le 33.3\ \text{mm}\)</p>
+      </div>
+      <p style="font-size:.6em">\(\mathbf{x} = (b_t, b_b, h, t)\): one <b>design alternative</b>; each value from its list of 100 in <code>beam_geometries.csv</code>.</p>
+    </div>
+    <div class="stack" style="font-size:.65em">
+      <p>Why not try every design?</p>
+      <p class="formula" style="font-size:1.1em">\(100 \times 100 \times 100 \times 100 = 100^4 = 10^8\ \text{designs}\)</p>
+      <p>An exhaustive search evaluates 100 million beams. A GA explores the same space with a population of designs over a number of generations, typically a few thousand evaluations.</p>
+      <p>Why a GA and not week 7’s gradient methods?</p>
+      <ul class="tight">
+        <li>the variables are <b>discrete</b>: there is no gradient;</li>
+        <li>the constraints make the feasible region irregular;</li>
+        <li>a GA works on lists of allowed values directly (week 8).</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">
+Now the mathematics. The objective is the mass of the beam, density times area times span. We minimise it. Subject to three constraints: the bending stress at most 165 MPa, the shear stress at most 100 MPa, the deflection at most 33.3 mm, all evaluated with the design live load.
+x is one design alternative: one choice of the four dimensions, each taken from its list of 100 allowed values in the CSV file.
+Why not simply try them all? A hundred values for each of four variables give 100 to the power 4, a hundred million designs. An exhaustive search would evaluate a hundred million beams, which is not an efficient engineering approach. A genetic algorithm evolves a population of, say, a few dozen designs over some generations, and typically needs a few thousand evaluations.
+Why not the gradient methods of week 7? The variables are discrete, so there is no gradient to follow, and the constraints make the feasible region irregular. As we saw in week 8, a genetic algorithm works naturally with lists of allowed values. And note the interplay: the mass is the objective, but it also enters every constraint through the dead load.
+  </aside>
+</section>
+
+<!-- ============================================================ 15 -->
+<section>
+  <h2><span class="num">3.2</span>From a design to a chromosome</h2>
+  <p class="terms"><span>chromosome</span><span>gene = index</span><span>penalty</span><span>rank selection</span></p>
+  <div class="cols" style="grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px">
+    <div class="stack">
+      <svg class="dg" viewBox="0 0 560 230" role="img" aria-label="A chromosome of four genes, each an index between 0 and 99, pointing to the value at that position in the list of allowed values of b_t, b_b, h and t.">
+        <text x="10" y="30" font-size="15" class="muted">chromosome: 4 genes, each an index 0 … 99</text>
+        <g class="gene">
+          <rect x="10" y="44" width="120" height="50" class="area"/><text x="70" y="77" text-anchor="middle">37</text>
+          <rect x="140" y="44" width="120" height="50" class="area"/><text x="200" y="77" text-anchor="middle">52</text>
+          <rect x="270" y="44" width="120" height="50" class="area"/><text x="330" y="77" text-anchor="middle">81</text>
+          <rect x="400" y="44" width="120" height="50" class="area"/><text x="460" y="77" text-anchor="middle">12</text>
+        </g>
+        <g stroke="var(--muted)" stroke-width="1.6" fill="none"><path d="M70 96 V140"/><path d="M200 96 V140"/><path d="M330 96 V140"/><path d="M460 96 V140"/></g>
+        <g font-size="16" text-anchor="middle">
+          <rect x="10" y="142" width="120" height="44" class="box"/><text x="70" y="170">b<tspan font-size="12" dy="4">t</tspan><tspan dy="-4">[37]</tspan></text>
+          <rect x="140" y="142" width="120" height="44" class="box"/><text x="200" y="170">b<tspan font-size="12" dy="4">b</tspan><tspan dy="-4">[52]</tspan></text>
+          <rect x="270" y="142" width="120" height="44" class="box"/><text x="330" y="170">h[81]</text>
+          <rect x="400" y="142" width="120" height="44" class="box"/><text x="460" y="170">t[12]</text>
+        </g>
+        <text x="10" y="216" font-size="15" class="muted">decoded: look up that position in each list</text>
+      </svg>
+      <div class="py xs" data-hint="a random first population"><pre>
+import numpy as np
+
+rng = np.random.default_rng(1)
+population = rng.integers(0, 100, size=(6, 4))  # 6 designs
+print(population)
+</pre></div>
+    </div>
+    <div class="stack" style="font-size:.65em">
+      <p><b>Your own GA</b> (Task 1), with these operators <b>only</b>:</p>
+      <ul class="tight">
+        <li><b>rank-based selection</b>: parents chosen by rank, not by raw fitness;</li>
+        <li><b>single-point crossover</b>: swap the genes after a random cut;</li>
+        <li><b>mutation</b>: replace a gene by another random index;</li>
+        <li><b>elitism</b>: copy the best designs to the next generation.</li>
+      </ul>
+      <p><b>Constraints</b>: a GA has none built in. Common choices (week 8):</p>
+      <ul class="tight">
+        <li><b>penalty</b>: mass + a large penalty proportional to each violation, e.g. \(\max(0, \sigma_{\max}/165 - 1)\);</li>
+        <li><b>rejection</b>: infeasible designs rank last.</li>
+      </ul>
+      <p class="small">Library GAs (PyGAD) are fine as a cross-check in the Discussion, not as your Task 1 function.</p>
+    </div>
+  </div>
+  <aside class="notes">
+How does a beam become something a GA can evolve? The natural choice for discrete variables: a chromosome of four genes, and each gene is an index, a whole number from 0 to 99, that points into the list of allowed values for that dimension. Decoding the chromosome means looking up those four positions in the CSV file. With this representation, every chromosome is automatically a valid choice of values, and crossover and mutation never produce a value that is not in the list.
+The code box shows the representation: a random first population of six designs, each a row of four indices. Run it.
+Task 1 asks you to write the GA yourself, and it specifies the operators: rank-based selection, single-point crossover, mutation and elitism, and only these. Rank-based selection means the chance of being a parent depends on the position in the sorted population, not on the raw fitness value; this makes the selection pressure independent of the scale of the mass and the penalties. We built all of these in NumPy in week 8.
+Constraints: the GA itself knows nothing about them. The usual approach is a penalty: add to the mass a large term proportional to how much each constraint is violated, as in week 8's catalogue beam. Another is to rank all infeasible designs below all feasible ones. Whichever you choose, explain and justify it in the Methodology section.
+You may compare with a library such as PyGAD in your Discussion, as curiosity-driven work; but the Task 1 function must be your own.
+  </aside>
+</section>
+
+<!-- ============================================================ 16 -->
+<section>
+  <h2><span class="num">3.3</span>What “with 95 % confidence” means</h2>
+  <p class="terms"><span>percentile</span><span>design load</span><span>Monte Carlo</span></p>
+  <div class="cols" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px">
+    <div class="py xs" data-hint="two routes to the same design load"><pre>
+import numpy as np
+from scipy.stats import norm
+
+mu, s = 41202, 5248               # N/m
+z = norm.ppf(0.95)                # 95th percentile of N(0, 1)
+print("z = %.3f" % z)
+print("analytical design load: %.0f N/m" % (mu + z * s))
+
+rng = np.random.default_rng(1)
+wL = rng.normal(mu, s, 100_000)   # 100,000 live loads
+print("Monte Carlo 95th percentile: %.0f N/m" % np.percentile(wL, 95))
+</pre></div>
+    <div class="stack" style="font-size:.65em">
+      <p><b>Route 1, analytical</b> (as in the brief): use the design value \(w_L = \mu + 1.645\,s\) in every check.</p>
+      <p><b>Route 2, Monte Carlo</b> (weeks 5 and 6): sample many live loads, evaluate the beam for each, and require that at least 95 % of the samples pass all three checks.</p>
+      <p>All three checks grow with \(w_L\), so the two routes agree; Monte Carlo also works when they would not, for example with a non-normal load from Task 4.</p>
+      <p class="callout" style="font-size:1em">Next session: Monte Carlo and optimisation for the coursework, in practice.</p>
+    </div>
+  </div>
+  <aside class="notes">
+What does with 95 % confidence mean in practice? The live load is random, so any design fails for some extreme load. We accept a design if it passes for 95 % of the possible loads.
+Route 1, the one in the brief: compute the 95th percentile of the load distribution, mu plus 1.645 s, and use that single design value in every check. The 1.645 is the 95th percentile of the standard normal distribution, norm.ppf of 0.95 in SciPy. Run the box: about 49,835 N/m.
+Route 2, Monte Carlo, from weeks 5 and 6: draw many possible live loads, here a hundred thousand, and look at the 95th percentile of the samples; or, more generally, evaluate the beam for every sample and count the fraction of samples for which it passes all three checks. Run the box: the Monte Carlo percentile is within a few tens of newtons per metre of the analytical value, less than 0.1 %; more samples bring it closer.
+Because all three checks get worse as the live load increases, the two routes give the same answer here. Monte Carlo becomes essential when the load is not normal, for example the empirical pedestrian distribution you will find in Task 4, or when there are several random inputs.
+Tomorrow's session is exactly this: Monte Carlo and optimisation, applied to the coursework.
+  </aside>
+</section>
+
+<!-- ============================================================ 17 -->
+<section class="divider" data-background-color="#68246D">
+  <p class="dnum">4</p>
+  <h1>Breaking it down</h1>
+  <aside class="notes">A large problem becomes manageable when it is split into small, testable pieces. Here are the pieces, and what you need for each.</aside>
+</section>
+
+<!-- ============================================================ 18 -->
+<section>
+  <h2><span class="num">4.1</span>The pieces of the program</h2>
+  <p class="terms"><span>decomposition</span><span>functions</span><span>testing</span></p>
+  <svg class="dg flow" viewBox="0 0 1180 400" role="img" aria-label="Flow of the program: read the CSV file and set the design live load; the GA creates a population of chromosomes, decodes them, evaluates each with the beam function and the fitness with penalties, then selection, crossover, mutation and elitism make the next generation, repeated for a number of generations; the best design is reported and the whole optimisation is repeated for the sensitivity analysis.">
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"/></marker></defs>
+    <g font-size="16">
+      <rect x="10" y="30" width="200" height="74" rx="6" class="box"/><text x="110" y="60" text-anchor="middle" font-weight="700">① data</text><text x="110" y="84" text-anchor="middle" font-size="12.5">beam_geometries.csv</text>
+      <rect x="10" y="150" width="200" height="74" rx="6" class="box"/><text x="110" y="180" text-anchor="middle" font-weight="700">② design load</text><text x="110" y="204" text-anchor="middle" font-size="12.5">wL = μ + 1.645 s</text>
+      <rect x="290" y="90" width="230" height="74" rx="6" class="box-acc"/><text x="405" y="120" text-anchor="middle" font-weight="700">③ beam function</text><text x="405" y="144" text-anchor="middle" font-size="14">x → m, σmax, τmax, δmax</text>
+      <rect x="290" y="230" width="230" height="74" rx="6" class="box-acc"/><text x="405" y="260" text-anchor="middle" font-weight="700">④ fitness</text><text x="405" y="284" text-anchor="middle" font-size="14">mass + constraint penalty</text>
+      <rect x="600" y="60" width="330" height="270" rx="8" class="box"/><text x="765" y="90" text-anchor="middle" font-weight="700">⑤ GA function</text>
+      <g font-size="14.5"><text x="625" y="122">initial population of indices</text><text x="625" y="150">decode → evaluate → rank</text><text x="625" y="178">rank-based selection</text><text x="625" y="206">single-point crossover</text><text x="625" y="234">mutation</text><text x="625" y="262">elitism → next generation</text><text x="625" y="300" class="muted">repeat for G generations</text></g>
+      <rect x="1000" y="60" width="170" height="74" rx="6" class="box"/><text x="1085" y="90" text-anchor="middle" font-weight="700">⑥ optimum</text><text x="1085" y="114" text-anchor="middle" font-size="14">best design, plots</text>
+      <rect x="1000" y="200" width="170" height="104" rx="6" class="box"/><text x="1085" y="230" text-anchor="middle" font-weight="700">⑦ sensitivity</text><text x="1085" y="254" text-anchor="middle" font-size="14">seeds, population,</text><text x="1085" y="274" text-anchor="middle" font-size="14">generations,</text><text x="1085" y="294" text-anchor="middle" font-size="14">operator rates</text>
+    </g>
+    <g stroke="var(--muted)" stroke-width="1.8" fill="none" marker-end="url(#ah)">
+      <path d="M210 67 C250 67 250 115 286 120"/><path d="M210 187 C250 187 250 140 286 136"/>
+      <path d="M405 164 V226"/><path d="M520 267 H596"/><path d="M596 150 H524"/>
+      <path d="M930 97 H996"/><path d="M930 252 H996"/>
+    </g>
+    <text x="10" y="380" font-size="14" class="muted">Later, Task 4 (computer vision, Epiphany term) replaces ② with a load distribution measured from the video.</text>
+  </svg>
+  <aside class="notes">
+The coursework splits naturally into seven pieces, and each piece can be written and tested on its own.
+One: read the CSV file of allowed dimensions; four lists of 100 values.
+Two: the design live load at 95 % confidence, a single number, or a Monte Carlo sample.
+Three: the beam function, the heart of Task 1: takes one design and returns the mass and the three structural results. Test it with the worked example.
+Four: the fitness: the mass plus a penalty for each violated constraint.
+Five: the GA function, the second function of Task 1: an initial population of index chromosomes, then for each generation decode, evaluate, rank, select parents by rank, single-point crossover, mutation, elitism, repeat. Return the best design and the history of the best fitness, for the convergence plot.
+Six: run it, Task 2, and report the optimum with its mass, stresses and deflection, and plots.
+Seven: Task 3, the sensitivity analysis: run the whole optimisation many times while changing one setting at a time.
+Notice the arrows: the GA only talks to the fitness, and the fitness only to the beam function. If the GA misbehaves, you can test each piece separately.
+Task 4, later in the year, will replace piece two with a distribution measured from the video. Write piece two so that it is easy to swap.
+  </aside>
+</section>
+
+<!-- ============================================================ 19 -->
+<section>
+  <h2><span class="num">4.2</span>The basics you need for each piece</h2>
+  <p class="terms"><span>module map</span><span>NumPy</span><span>functions</span><span>random numbers</span></p>
+  <table class="t compact" style="font-size:.58em">
+    <thead><tr><th>Piece</th><th>What you need</th><th>Where in the module</th></tr></thead>
+    <tbody>
+      <tr><td>① data</td><td>read a CSV file into lists or arrays (<code>pandas.read_csv</code> or <code>np.loadtxt</code>); indexing</td><td>weeks 1 and 3; one new line</td></tr>
+      <tr><td>② design load</td><td><code>scipy.stats.norm.ppf</code>; or <code>rng.normal</code> and <code>np.percentile</code></td><td>weeks 5 and 6: Monte Carlo, distributions</td></tr>
+      <tr><td>③ beam function</td><td>a function with parameters and several return values; arithmetic with units; <code>max</code></td><td>week 4: functions</td></tr>
+      <tr><td>④ fitness</td><td><code>if</code> conditions or <code>max(0, …)</code> penalties</td><td>week 2: flow control; week 8: penalties</td></tr>
+      <tr><td>⑤ GA</td><td>loops over generations; NumPy arrays of indices; <code>rng.integers</code>, <code>rng.random</code>; sorting with <code>np.argsort</code>; rank selection, crossover, mutation, elitism</td><td>weeks 2 and 3; week 8: the GA in NumPy</td></tr>
+      <tr><td>⑥ results</td><td>convergence plot (best mass against generation), the optimal section</td><td>week 3: Matplotlib</td></tr>
+      <tr><td>⑦ sensitivity</td><td>nested loops over settings and seeds; tables, box plots</td><td>weeks 2, 3 and 8 (ten runs of a GA)</td></tr>
+    </tbody>
+  </table>
+  <p class="small" style="margin-top:10px">Not needed for Tasks 1 to 3: the computer vision libraries (Task 4, later in the year).</p>
+  <aside class="notes">
+Here is the module mapped onto the pieces. You have seen every ingredient already.
+Reading the CSV file is one line with pandas, read_csv, or with NumPy's loadtxt; after that it is just indexing lists or arrays, weeks 1 and 3.
+The design load: SciPy's norm.ppf, or a Monte Carlo sample with rng.normal and np.percentile, weeks 5 and 6, and tomorrow.
+The beam function is a function with four parameters and several return values, week 4.
+The fitness uses conditions or max(0, …) terms for the penalties, weeks 2 and 8.
+The GA is loops and NumPy arrays: random integers for the initial population and the mutations, random numbers for the crossover points and the probabilities, argsort to rank the population. Week 8 built a complete GA in NumPy, with these operators; reread it.
+Results: a convergence plot of the best mass against the generation number, and a drawing of the optimal section, week 3.
+The sensitivity analysis is nested loops: over population sizes, numbers of generations, operator rates, and several seeds for each; summarise with tables and box plots, like the ten GA runs of week 8.
+None of the computer vision is needed until Task 4.
+  </aside>
+</section>
+
+<!-- ============================================================ 20 -->
+<section>
+  <h2><span class="num">4.3</span>Tasks, report and timeline</h2>
+  <p class="terms"><span>tasks</span><span>report</span><span>word limit</span><span>deadline</span></p>
+  <div class="cols" style="gap:26px;font-size:.63em">
+    <div class="stack">
+      <p><b>Now, by the end of Michaelmas term</b></p>
+      <ol class="tight">
+        <li><b>Functions</b>: the beam function and your GA function.</li>
+        <li><b>Optimisation</b>: the optimal beam, subject to the three constraints.</li>
+        <li><b>Sensitivity analysis</b>: different seeds, population sizes, numbers of generations, and crossover, mutation and elitism ratios: effect on the result and on the speed of convergence.</li>
+      </ol>
+      <p class="muted"><b>Later, by the end of Epiphany term</b>: Task 4, computer vision on the pedestrian video.</p>
+      <p class="callout" style="font-size:1em">Deadline: <b>Monday 26 April 2027, 14:00</b>, on Gradescope.</p>
+    </div>
+    <div class="stack">
+      <p><b>The report</b>: at most <b>2,500 words</b> in total</p>
+      <table class="t compact" style="font-size:1em">
+        <tbody>
+          <tr><td>Introduction and background</td><td>15 %</td></tr>
+          <tr><td>Methodology and tools (equations; pseudocode or a flowchart; no code)</td><td>25 %</td></tr>
+          <tr><td>Results and graphics</td><td>40 %</td></tr>
+          <tr><td>Discussion</td><td>20 %</td></tr>
+        </tbody>
+      </table>
+      <ul class="tight">
+        <li>figures and tables go in the File Upload boxes and do not count towards the words;</li>
+        <li>generative AI only for readability and code efficiency, acknowledged in the report.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes">
+The tasks and the report, briefly; the brief has the details.
+Tasks 1 to 3 can be completed now, by the end of this term: the two functions, the optimisation, and the sensitivity analysis, in which you change the random seed, the population size, the number of generations and the operator ratios, and discuss the effect on the final result and on the speed of convergence.
+Task 4, the computer vision, is for next term; we will cover it then.
+The report: at most 2,500 words across four sections. Results and graphics carry 40 %, so plan your figures early: the convergence plots and the sensitivity results are the core. The Methodology needs the structural equations and an algorithmic description, pseudocode or a flowchart, but no code. Figures and tables are uploaded separately and do not count towards the word limit.
+Generative AI may only be used to improve the readability of text and the efficiency of code, and any use must be acknowledged.
+The deadline is Monday 26 April 2027 at 14:00, on Gradescope.
+  </aside>
+</section>
+
+<!-- ============================================================ 21 -->
+<section>
+  <h2>Summary</h2>
+  <p class="terms"><span>dead and live loads</span><span>σ, τ, δ</span><span>GA</span><span>next session</span></p>
+  <div class="cols" style="font-size:.66em">
+    <ul>
+      <li>A 12 m fixed-fixed beam, an asymmetric welded I-section: four <b>discrete</b> variables \(b_t, b_b, h, t\).</li>
+      <li>Loads: <b>dead</b> \(w_D = A\rho g\) (changes with the design) + <b>live</b> \(w_L \sim \mathcal{N}(\mu, s^2)\), designed at \(\mu + 1.645\,s\).</li>
+      <li>Checks at the supports and mid-span: \(\sigma_{\max} = M_{\max} c / I \le 165\) MPa, \(\tau_{\max} \le 100\) MPa, \(\delta_{\max} \le 33.3\) mm.</li>
+    </ul>
+    <ul>
+      <li><b>Minimise</b> the mass \(\rho A L\) over \(10^8\) possible designs with your own <b>GA</b>: rank selection, single-point crossover, mutation, elitism.</li>
+      <li>Build it in pieces: data → load → beam function (test it!) → fitness → GA → results → sensitivity.</li>
+      <li><b>Next session</b>: Monte Carlo and optimisation for the coursework.</li>
+    </ul>
+  </div>
+  <aside class="notes">
+To summarise. The problem: a 12 m beam fixed at both ends, an asymmetric I-section welded from three plates, with four discrete design variables.
+The loads: the dead load, its own weight, which changes with every design, plus the random live load from pedestrians, designed at its 95th percentile.
+The checks: bending stress at the extreme fibre at the supports, average shear stress in the web, and the mid-span deflection.
+The optimisation: minimise the mass over a hundred million possible designs with a genetic algorithm that you write yourself, with rank-based selection, single-point crossover, mutation and elitism.
+And the plan: build it in pieces, and test the beam function before anything else.
+Next session we put Monte Carlo and optimisation to work on exactly this problem.
+  </aside>
+</section>
+
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.2.1/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.2.1/plugin/notes/notes.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="assets/slides.js"></script>
+<script src="assets/slides-coursework.js"></script>
+</body>
+</html>
